@@ -361,6 +361,50 @@
         <aside class="notes">A harness is the frame around the model: tools, workspace, rules, verification. codex-setup is ours. Because it is Ansible, every workspace gets the same skills and MCP wiring, and changes to them go through review like any other code. Be explicit that we do not run background or cloud agents today. That is a feature for accountability, and a limit worth discussing at the end.</aside>
       </section>
 
+      <section class="slide" data-title="Harness vs factory">
+        <div class="eyebrow">Operating models</div>
+        <h2>From local harnesses to a software factory</h2>
+        <p>The LLM is one swappable step. What scales agentic work is the deterministic plumbing wrapped around it.</p>
+        <svg class="diagram" viewBox="0 0 900 150" role="img" aria-label="Progression from a single agent loop to a developer harness to a centralized software factory">
+          <defs><marker id="mhf" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <rect class="box" x="20" y="38" width="235" height="62" rx="10"/><text class="label" x="137" y="65">1 · Agent loop</text><text class="small-label" x="137" y="85">model calls tools until done</text>
+          <path class="arrow" marker-end="url(#mhf)" d="M255 69 H315"/>
+          <rect class="box highlight" x="315" y="38" width="265" height="62" rx="10"/><text class="label" x="447" y="65">2 · Harness (codex-setup)</text><text class="small-label" x="447" y="85">workspace · context · rules · gates</text>
+          <path class="arrow" marker-end="url(#mhf)" d="M580 69 H640"/>
+          <rect class="box" x="640" y="38" width="240" height="62" rx="10"/><text class="label" x="760" y="65">3 · Software factory</text><text class="small-label" x="760" y="85">shared queue · swarm · review gate</text>
+          <text class="small-label" x="450" y="130">Terminal-Bench 2.0 jumped 52.8% → 66.5% from harness improvements alone—same model, better walls.</text>
+        </svg>
+        <div class="compare">
+          <div class="card new"><h3>Harness engineering <span class="badge human">Decentralized · Today</span></h3><ul>
+            <li>Runs on each developer's machine or Coder workspace; state is per operator</li>
+            <li>A person initiates and steers the loop interactively in real time</li>
+            <li>Uses your session and credentials—close the laptop and work stops</li>
+            <li>Optimizes <strong>individual leverage</strong> on complex, judgment-heavy work</li>
+          </ul></div>
+          <div class="card old" style="border-color:var(--warning)"><h3>Software factory <span class="badge warn">Centralized · Swarm</span></h3><ul>
+            <li>Shared control plane pulls approved tasking (ready tickets, CVEs, migrations, alerts)</li>
+            <li>Fleet of ephemeral cloud sandboxes runs parallel agent loops asynchronously</li>
+            <li>Mints short-lived, scoped app tokens per job; opens PRs as a service identity</li>
+            <li>Optimizes <strong>org-wide throughput</strong>, turning telemetry back into queued work</li>
+          </ul></div>
+        </div>
+        <aside class="notes">Use Addy Osmani's three-layer framing: a loop is one model calling tools until a job is done; a harness is the walls around that loop—workspace, AGENTS.md, skills and checks, which is what codex-setup gives each of us in a decentralized way; a software factory runs a fleet of harnessed loops off a central queue of approved work. Notice the architectural boundary: state, identity and credentials move off developer laptops onto a shared server that mints short-lived tokens per job and drains every PR through hard CI and review gates.</aside>
+      </section>
+
+      <section class="slide" data-title="Software factories">
+        <div class="eyebrow">Industry patterns</div>
+        <h2>Inside a software factory: Uber, Port.io, and the tradeoffs</h2>
+        <p>Teams running centralized swarms treat agent infrastructure like a production line—and quickly hit new bottlenecks.</p>
+        <div class="grid">
+          <div class="card"><span class="badge">Uber</span><h3>Managed swarm at monorepo scale</h3><p>Central Model and Omni-MCP Gateways, a unified <strong>AI Context Graph</strong>, and pre-warmed Mega Devpods. Managed agents (<code>uReview</code>, <code>AutoCover</code>) and Sunday maintenance swarms pull approved backlog—throttled so Monday review queues stay sane.</p></div>
+          <div class="card"><span class="badge">Port.io</span><h3>Portal-governed “Factory Lines”</h3><p>Unifies SDLC metadata in a central <strong>Context Lake</strong> (services, owners, incidents, deploys) and routes approved tickets or alerts through declarative <strong>Factory Lines</strong> with token budgets, retry caps, audit logs and a kill switch.</p></div>
+          <div class="card"><span class="badge human">Light vs. dark</span><h3>Where people sit on the line</h3><p><strong>Light factories</strong> (Addy Osmani) push human judgment upstream into specs and keep engineers at the review gate. <strong>Dark factories</strong> ship unread code verified only by machines—viable only where blast radius is tiny.</p></div>
+        </div>
+        <div class="callout warning"><strong>The skeptical case (Dex Horthy):</strong> models are RL-trained to pass tests, not preserve maintainability—and Uber saw first-review waits jump from 3h to 9h as agent PRs scaled. Without sharp human specs and design review, a factory just manufactures review and architecture debt faster.</div>
+        <div class="chips"><span class="chip d">Deterministic plumbing: queues, sandboxes, hard gates, scoped tokens</span><span class="chip n">Swappable LLM step</span><span class="chip h">Humans own the outer loop</span></div>
+        <aside class="notes">Contrast real-world software factories with the skeptical view so we stay grounded. Uber built central Model and MCP gateways, a 24M-node Context Graph, and scheduled maintenance swarms—and publicly shared that first-review wait times grew from 3 hours to 9 hours once 70%+ of PRs involved agents, proving human review becomes the bottleneck. Port.io turns the internal developer portal into an AI software factory with a Context Lake and governed Factory Lines (budgets, retry limits, kill switches). Close with Addy Osmani's light vs dark factory framing—we want a light approach—and Dex Horthy's AI Engineer talk answering OpenAI's harness engineering post: harnesses and factories never replace human software design, because passing tests is not the same as maintainable architecture.</aside>
+      </section>
+
       <section class="slide" data-title="Workflow">
         <div class="eyebrow">The flow</div>
         <h2>From decision to merge</h2>
@@ -662,6 +706,14 @@
             <li><a href="https://martinfowler.com/bliki/TestDrivenDevelopment.html" target="_blank" rel="noreferrer">Martin Fowler: Test-Driven Development</a></li>
             <li><a href="https://modelcontextprotocol.io/introduction" target="_blank" rel="noreferrer">Model Context Protocol docs</a></li>
             <li><a href="https://cloud.google.com/use-cases/retrieval-augmented-generation" target="_blank" rel="noreferrer">Google Cloud: RAG</a></li>
+          </ul></div>
+          <div class="card"><h3>Harnesses &amp; Factories</h3><ul>
+            <li><a href="https://addyosmani.com/blog/software-factories/" target="_blank" rel="noreferrer">Addy Osmani: Software Factories, Light and Dark</a></li>
+            <li><a href="https://openai.com/index/harness-engineering/" target="_blank" rel="noreferrer">OpenAI: Harness Engineering (Ryan Lopopolo)</a></li>
+            <li><a href="https://ai.engineer/talks/harness-engineering-is-not-enough-why-software-factories-fail" target="_blank" rel="noreferrer">Dex Horthy: Why Software Factories Fail</a></li>
+            <li><a href="https://www.uber.com/us/en/blog/efficient-software-factory/" target="_blank" rel="noreferrer">Uber: Running a Software Factory at Scale</a></li>
+            <li><a href="https://www.port.io/blog/ai-software-factory" target="_blank" rel="noreferrer">Port.io: AI Software Factory &amp; Context Lake</a></li>
+            <li><a href="https://langchain.com/blog/the-art-of-loop-engineering" target="_blank" rel="noreferrer">LangChain: The Art of Loop Engineering</a></li>
           </ul></div>
         </div>
         <div class="callout"><strong>Close:</strong> agents accelerate the flow. Developers remain responsible for the outcome.</div>

@@ -40,7 +40,7 @@ SLIDE_W = 13.333
 SLIDE_H = 7.5
 MARGIN_X = 0.67
 CONTENT_W = SLIDE_W - 2 * MARGIN_X  # 11.993" (~12.0")
-TOTAL_SLIDES = 28
+TOTAL_SLIDES = 30
 
 
 def apply_slide_background(slide):
@@ -332,10 +332,11 @@ def add_header(slide, idx, title_tag, eyebrow, heading, lead=None, eyebrow_badge
     _, tf_fl = add_textbox(slide, MARGIN_X, 7.10, 6.0, 0.25)
     add_run(tf_fl.paragraphs[0], "Agentic SDLC · Same lifecycle, different focus", size=8.5, color=SUBTLE)
 
+    actual_idx = len(slide.part.package.presentation_part.presentation.slides)
     _, tf_fr = add_textbox(slide, SLIDE_W - MARGIN_X - 5.0, 7.10, 5.0, 0.25)
     p_fr = tf_fr.paragraphs[0]
     p_fr.alignment = PP_ALIGN.RIGHT
-    add_run(p_fr, f"{idx} / {TOTAL_SLIDES} · {title_tag}", size=8.5, color=SUBTLE)
+    add_run(p_fr, f"{actual_idx} / {TOTAL_SLIDES} · {title_tag}", size=8.5, color=SUBTLE)
 
     return next_y
 
@@ -1274,10 +1275,175 @@ def build_presentation(out_path):
     )
 
     # =========================================================================
-    # SLIDE 11: Workflow
+    # SLIDE 11: Harness vs factory
     # =========================================================================
     s = prs.slides.add_slide(blank)
-    add_header(s, 11, "Workflow", "The flow", "From decision to merge")
+    add_header(
+        s,
+        11,
+        "Harness vs factory",
+        "Operating models",
+        "From local harnesses to a software factory",
+        "The LLM is one swappable step. What scales agentic work is the deterministic plumbing wrapped around it.",
+    )
+    add_flow_diagram(
+        s,
+        1.74,
+        [
+            {"label": "1 · Agent loop", "sub": "model calls tools until done"},
+            {"label": "2 · Harness (codex-setup)", "sub": "workspace · context · rules · gates", "highlight": True, "w_weight": 1.15},
+            {"label": "3 · Software factory", "sub": "shared queue · swarm · review gate"},
+        ],
+        caption="Terminal-Bench 2.0 jumped 52.8% → 66.5% from harness improvements alone—same model, better walls.",
+        box_h=0.76,
+    )
+
+    gap_hf = 0.26
+    w_hf = (CONTENT_W - gap_hf) / 2.0
+    # Left card: Decentralized Harness engineering
+    _, tf_hf_l = add_box(s, MARGIN_X, 3.04, w_hf, 3.62, fill=PANEL, border=ACCENT, border_pt=1.5, rounded=0.05, pad=(0.22, 0.18, 0.20, 0.16))
+    phfl0 = tf_hf_l.paragraphs[0]
+    phfl0.space_after = Pt(10)
+    add_run(phfl0, "Harness engineering", size=15.5, color=TEXT, bold=True)
+    add_pill_badge(s, MARGIN_X + w_hf - 1.88, 3.19, "Decentralized · Today", bg=HUMAN, fg=BG, w=1.68, h=0.25, size=8.5)
+    for b_item in [
+        "Runs on each developer's machine or Coder workspace; state is per operator",
+        "A person initiates and steers the loop interactively in real time",
+        "Uses your session and credentials—close the laptop and work stops",
+        [("bold", "Optimizes individual leverage"), " on complex, judgment-heavy work"],
+    ]:
+        p = tf_hf_l.add_paragraph()
+        p.space_after = Pt(8)
+        p.line_spacing = 1.18
+        add_run(p, "•  ", size=11.2, color=ACCENT, bold=True)
+        if isinstance(b_item, list):
+            add_rich_runs(p, b_item, size=11.2, default_color=MUTED)
+        else:
+            add_run(p, b_item, size=11.2, color=MUTED)
+
+    # Right card: Centralized Software factory
+    rx_hf = MARGIN_X + w_hf + gap_hf
+    _, tf_hf_r = add_box(s, rx_hf, 3.04, w_hf, 3.62, fill=PANEL, border=WARNING, border_pt=1.5, rounded=0.05, dashed=True, pad=(0.22, 0.18, 0.20, 0.16))
+    phfr0 = tf_hf_r.paragraphs[0]
+    phfr0.space_after = Pt(10)
+    add_run(phfr0, "Software factory", size=15.5, color=WARNING, bold=True)
+    add_pill_badge(s, rx_hf + w_hf - 1.80, 3.19, "Centralized · Swarm", bg=WARNING, fg=BG, w=1.60, h=0.25, size=8.5)
+    for b_item in [
+        "Shared control plane pulls approved tasking (ready tickets, CVEs, migrations, alerts)",
+        "Fleet of ephemeral cloud sandboxes runs parallel agent loops asynchronously",
+        "Mints short-lived, scoped app tokens per job; opens PRs as a service identity",
+        [("bold", "Optimizes org-wide throughput"), ", turning telemetry back into queued work"],
+    ]:
+        p = tf_hf_r.add_paragraph()
+        p.space_after = Pt(8)
+        p.line_spacing = 1.18
+        add_run(p, "•  ", size=11.2, color=WARNING, bold=True)
+        if isinstance(b_item, list):
+            add_rich_runs(p, b_item, size=11.2, default_color=MUTED)
+        else:
+            add_run(p, b_item, size=11.2, color=MUTED)
+
+    set_notes(
+        s,
+        "Use Addy Osmani's three-layer framing: a loop is one model calling tools until a job is done; a harness is the walls around that loop—workspace, AGENTS.md, skills and checks, which is what codex-setup gives each of us in a decentralized way; a software factory runs a fleet of harnessed loops off a central queue of approved work. Notice the architectural boundary: state, identity and credentials move off developer laptops onto a shared server that mints short-lived tokens per job and drains every PR through hard CI and review gates.",
+    )
+
+    # =========================================================================
+    # SLIDE 12: Software factories in practice
+    # =========================================================================
+    s = prs.slides.add_slide(blank)
+    add_header(
+        s,
+        12,
+        "Software factories",
+        "Industry patterns",
+        "Inside a software factory: Uber, Port.io, and the tradeoffs",
+        "Teams running centralized swarms treat agent infrastructure like a production line—and quickly hit new bottlenecks.",
+    )
+    sf_cards = [
+        (
+            "Uber",
+            ACCENT,
+            "Managed swarm at monorepo scale",
+            [
+                "Central Model and Omni-MCP Gateways, a unified ",
+                ("bold", "AI Context Graph"),
+                ", and pre-warmed Mega Devpods. Managed agents (",
+                ("code", "uReview"),
+                ", ",
+                ("code", "AutoCover"),
+                ") and Sunday maintenance swarms pull approved backlog—throttled so Monday review queues stay sane.",
+            ],
+        ),
+        (
+            "Port.io",
+            ACCENT,
+            "Portal-governed “Factory Lines”",
+            [
+                "Unifies SDLC metadata in a central ",
+                ("bold", "Context Lake"),
+                " (services, owners, incidents, deploys) and routes approved tickets or alerts through declarative ",
+                ("bold", "Factory Lines"),
+                " with token budgets, retry caps, audit logs and a kill switch.",
+            ],
+        ),
+        (
+            "Light vs. dark",
+            HUMAN,
+            "Where people sit on the line",
+            [
+                ("bold", "Light factories"),
+                " (Addy Osmani) push human judgment upstream into specs and keep engineers at the review gate. ",
+                ("bold", "Dark factories"),
+                " ship unread code verified only by machines—viable only where blast radius is tiny.",
+            ],
+        ),
+    ]
+    cw_sf = (CONTENT_W - 2 * 0.22) / 3.0
+    for i, (sf_badge, sf_bcol, sf_title, sf_segs) in enumerate(sf_cards):
+        cx = MARGIN_X + i * (cw_sf + 0.22)
+        add_box(s, cx, 1.72, cw_sf, 2.90, fill=PANEL, border=LINE, rounded=0.06)
+        add_pill_badge(s, cx + 0.18, 1.88, sf_badge, bg=sf_bcol, fg=BG, h=0.24, size=8.8)
+        _, tf_sfc = add_textbox(s, cx + 0.18, 2.22, cw_sf - 0.36, 2.28)
+        p0 = tf_sfc.paragraphs[0]
+        p0.space_after = Pt(6)
+        add_run(p0, sf_title, size=13.5, color=TEXT, bold=True)
+        p1 = tf_sfc.add_paragraph()
+        p1.line_spacing = 1.18
+        add_rich_runs(p1, sf_segs, size=10.2, default_color=MUTED)
+
+    add_callout(
+        s,
+        MARGIN_X,
+        4.80,
+        CONTENT_W,
+        1.16,
+        [
+            ("warn", "The skeptical case (Dex Horthy): "),
+            "models are RL-trained to pass tests, not preserve maintainability—and Uber saw first-review waits jump from 3h to 9h as agent PRs scaled. Without sharp human specs and design review, a factory just manufactures review and architecture debt faster.",
+        ],
+        warning=True,
+    )
+    add_chip_row(
+        s,
+        MARGIN_X,
+        6.16,
+        [
+            ("d", "Deterministic plumbing: queues, sandboxes, hard gates, scoped tokens"),
+            ("n", "Swappable LLM step"),
+            ("h", "Humans own the outer loop"),
+        ],
+    )
+    set_notes(
+        s,
+        "Contrast real-world software factories with the skeptical view so we stay grounded. Uber built central Model and MCP gateways, a 24M-node Context Graph, and scheduled maintenance swarms—and publicly shared that first-review wait times grew from 3 hours to 9 hours once 70%+ of PRs involved agents, proving human review becomes the bottleneck. Port.io turns the internal developer portal into an AI software factory with a Context Lake and governed Factory Lines (budgets, retry limits, kill switches). Close with Addy Osmani's light vs dark factory framing—we want a light approach—and Dex Horthy's AI Engineer talk answering OpenAI's harness engineering post: harnesses and factories never replace human software design, because passing tests is not the same as maintainable architecture.",
+    )
+
+    # =========================================================================
+    # SLIDE 13: Workflow
+    # =========================================================================
+    s = prs.slides.add_slide(blank)
+    add_header(s, 13, "Workflow", "The flow", "From decision to merge")
 
     add_flow_diagram(
         s,
@@ -2182,8 +2348,8 @@ def build_presentation(out_path):
             "Matt Pocock",
             [
                 ("5 Agent Skills I Use Every Day", "https://aihero.dev/s/tbyzF8"),
-                ("Software Fundamentals Matter More Than Ever", "https://www.ai.engineer/talks/v4F1gFy-hqg-software-fundamentals-for-ai-coding"),
-                ("Full Walkthrough: Workflow for AI Coding", "https://www.ai.engineer/talks/-QFHIoCo-Ko-ai-coding-workflow"),
+                ("Software Fundamentals Matter More", "https://www.ai.engineer/talks/v4F1gFy-hqg-software-fundamentals-for-ai-coding"),
+                ("Walkthrough: AI Coding Workflow", "https://www.ai.engineer/talks/-QFHIoCo-Ko-ai-coding-workflow"),
                 ("Pragmatic Engineer: AI Skills", "https://newsletter.pragmaticengineer.com/p/ai-skills-with-matt-pocock"),
                 ("Podcast interview, full video", "https://www.youtube.com/watch?v=Z8lf5oWKfj0"),
             ],
@@ -2191,35 +2357,47 @@ def build_presentation(out_path):
         (
             "Lauren Tan",
             [
-                ("Interview on running 30+ agents (transcript)", "https://sozai.app/transcript/lauren-tan-30-ai-agents-ship-prs/"),
-                ("Her post on trust before parallelism", "https://x.com/poteto/status/2102050467505430555"),
-                ("How Cursor Turned AI Agents Into Better Engineers (pstack)", "https://maven.com/p/e23d9c"),
+                ("Running 30+ Agents (transcript)", "https://sozai.app/transcript/lauren-tan-30-ai-agents-ship-prs/"),
+                ("Trust before parallelism (post)", "https://x.com/poteto/status/2102050467505430555"),
+                ("Turning AI Agents Into Engineers", "https://maven.com/p/e23d9c"),
             ],
         ),
         (
             "Foundations",
             [
                 ("Anthropic: Building Effective Agents", "https://www.anthropic.com/research/building-effective-agents"),
-                ("OpenAI: A Practical Guide to Building Agents", "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf"),
-                ("Martin Fowler: Test-Driven Development", "https://martinfowler.com/bliki/TestDrivenDevelopment.html"),
+                ("OpenAI: Practical Guide to Agents", "https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf"),
+                ("Martin Fowler: Test-Driven Dev", "https://martinfowler.com/bliki/TestDrivenDevelopment.html"),
                 ("Model Context Protocol docs", "https://modelcontextprotocol.io/introduction"),
                 ("Google Cloud: RAG", "https://cloud.google.com/use-cases/retrieval-augmented-generation"),
             ],
         ),
+        (
+            "Harnesses & Factories",
+            [
+                ("Osmani: Factories, Light and Dark", "https://addyosmani.com/blog/software-factories/"),
+                ("OpenAI: Harness Engineering", "https://openai.com/index/harness-engineering/"),
+                ("Dex Horthy: Why Factories Fail", "https://ai.engineer/talks/harness-engineering-is-not-enough-why-software-factories-fail"),
+                ("Uber: Software Factory at Scale", "https://www.uber.com/us/en/blog/efficient-software-factory/"),
+                ("Port.io: AI Software Factory", "https://www.port.io/blog/ai-software-factory"),
+                ("LangChain: Art of Loop Engineering", "https://langchain.com/blog/the-art-of-loop-engineering"),
+            ],
+        ),
     ]
-    rw27 = (CONTENT_W - 2 * 0.22) / 3.0
+    gap27 = 0.18
+    rw27 = (CONTENT_W - 3 * gap27) / 4.0
     for i, (rtitle, rlinks) in enumerate(res_cols):
-        rx27 = MARGIN_X + i * (rw27 + 0.22)
-        _, tf_rc = add_box(s, rx27, 1.42, rw27, 4.05, fill=PANEL, border=LINE, rounded=0.05, pad=(0.20, 0.18, 0.18, 0.16))
+        rx27 = MARGIN_X + i * (rw27 + gap27)
+        _, tf_rc = add_box(s, rx27, 1.40, rw27, 4.10, fill=PANEL, border=ACCENT if i == 3 else LINE, rounded=0.05, pad=(0.16, 0.18, 0.14, 0.14))
         pr0 = tf_rc.paragraphs[0]
         pr0.space_after = Pt(10)
-        add_run(pr0, rtitle, size=15.5, color=TEXT, bold=True)
+        add_run(pr0, rtitle, size=14, color=ACCENT if i == 3 else TEXT, bold=True)
         for lbl, url in rlinks:
             p = tf_rc.add_paragraph()
             p.space_after = Pt(8)
             p.line_spacing = 1.18
-            add_run(p, "•  ", size=10, color=ACCENT, bold=True)
-            add_run(p, lbl, size=10, color=ACCENT, url=url)
+            add_run(p, "•  ", size=9.2, color=ACCENT, bold=True)
+            add_run(p, lbl, size=9.2, color=ACCENT, url=url)
 
     add_callout(
         s,

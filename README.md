@@ -9,8 +9,8 @@ Interactive HTML slide deck and translated PowerPoint (`.pptx`) presentation com
 
 ## Contents
 
-- `index.html` / `agentic-sdlc-deck.html` — Interactive 28-slide web presentation (arrow keys to navigate, `N` to toggle speaker notes).
-- `agentic-sdlc-deck.pptx` — 28-slide widescreen (16:9) PowerPoint translation with native vector diagrams, tables, hyperlinks, and speaker notes.
+- `index.html` / `agentic-sdlc-deck.html` — Interactive 30-slide web presentation (arrow keys to navigate, `N` to toggle speaker notes).
+- `agentic-sdlc-deck.pptx` — 30-slide widescreen (16:9) PowerPoint translation with native vector diagrams, tables, hyperlinks, and speaker notes.
 - `scripts/build_deck.py` — Reproducible `python-pptx` script used to generate `agentic-sdlc-deck.pptx`.
 - `.github/workflows/pages.yml` — GitHub Actions CI/CD workflow that validates and deploys the presentation to GitHub Pages on pushes to `main`.
 
