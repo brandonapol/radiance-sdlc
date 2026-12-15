@@ -40,7 +40,7 @@ SLIDE_W = 13.333
 SLIDE_H = 7.5
 MARGIN_X = 0.67
 CONTENT_W = SLIDE_W - 2 * MARGIN_X  # 11.993" (~12.0")
-TOTAL_SLIDES = 31
+TOTAL_SLIDES = 32
 
 
 def apply_slide_background(slide):
@@ -2045,12 +2045,93 @@ def build_presentation(out_path):
     )
 
     # =========================================================================
-    # SLIDE 21: Validation roadmap
+    # SLIDE 24: Continuous validation (CI / CD / CV)
     # =========================================================================
     s = prs.slides.add_slide(blank)
     add_header(
         s,
-        21,
+        24,
+        "Continuous validation",
+        "Beyond CI/CD",
+        "Continuous Validation: the third phase of CI/CD",
+        "When agents handle implementation details, building and deploying cleanly are no longer the finish line—ongoing proof in live telemetry is.",
+    )
+    add_flow_diagram(
+        s,
+        1.88,
+        [
+            {"label": "1 · Continuous Integration", "sub": "does it build & pass tests?"},
+            {"label": "2 · Continuous Delivery", "sub": "can we ship it safely?"},
+            {"label": "3 · Continuous Validation", "sub": "does OTel prove real behavior?", "highlight": True, "w_weight": 1.12},
+        ],
+        caption="CI checks the code. CD ships the artifact. CV verifies the living system.",
+        box_h=0.72,
+    )
+
+    cv_left_w = 5.95
+    cv_gap = 0.24
+    _, tf_cvl = add_box(
+        s,
+        MARGIN_X,
+        3.12,
+        cv_left_w,
+        3.52,
+        fill=PANEL,
+        border=ACCENT,
+        border_pt=1.5,
+        rounded=0.05,
+        pad=(0.22, 0.18, 0.20, 0.16),
+    )
+    pcv0 = tf_cvl.paragraphs[0]
+    pcv0.space_after = Pt(10)
+    add_run(pcv0, "CI/CD becomes CI/CD/CV", size=15.5, color=TEXT, bold=True)
+    for b_cv in [
+        [("bold", "Why agents demand it: "), "generated diffs can satisfy unit tests while quietly shifting latency, error spans, or auth edge cases"],
+        [("bold", "OTel as executable truth: "), "traces, metrics, and structured logs turn runtime expectations into deterministic checks"],
+        [("bold", "Closing the outer loop: "), "continuous validation (verification) feeds live drift straight back into specs, guardrails, or rollback"],
+    ]:
+        p = tf_cvl.add_paragraph()
+        p.space_after = Pt(9)
+        p.line_spacing = 1.18
+        add_run(p, "•  ", size=11.0, color=ACCENT, bold=True)
+        add_rich_runs(p, b_cv, size=11.0, default_color=MUTED)
+
+    cv_rx = MARGIN_X + cv_left_w + cv_gap
+    cv_rw = CONTENT_W - cv_left_w - cv_gap  # 5.803"
+    add_box(s, cv_rx, 3.12, cv_rw, 3.52, fill=PANEL, border=LINE, border_pt=1.25, rounded=0.05)
+
+    cv_img = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "continuous-validation-tweet.png"))
+    cv_img_w = cv_rw - 0.42  # 5.383" -> height = 5.383 * (331/870) = 2.048"
+    cv_img_h = cv_img_w * (331.0 / 870.0)
+    add_box(s, cv_rx + 0.19, 3.36, cv_img_w + 0.04, cv_img_h + 0.04, fill=RGBColor(0x00, 0x00, 0x00), border=LINE_SUBTLE, border_pt=1.0, rounded=0.04)
+    s.shapes.add_picture(cv_img, Inches(cv_rx + 0.21), Inches(3.38), width=Inches(cv_img_w))
+
+    _, tf_cvcap = add_textbox(s, cv_rx + 0.21, 3.38 + cv_img_h + 0.16, cv_img_w, 0.85)
+    pcvc = tf_cvcap.paragraphs[0]
+    pcvc.line_spacing = 1.2
+    add_rich_runs(
+        pcvc,
+        [
+            "Continuous Validation / Verification (",
+            ("code", "CV"),
+            "): ongoing telemetry-backed confidence that agent-touched services still do what we think they do.",
+        ],
+        size=10.0,
+        default_color=MUTED,
+    )
+
+    set_notes(
+        s,
+        "Bridge from Phase 7 (Release) into our observability roadmap. Classic CI/CD assumed a human author understood every subtle runtime implication of the code they typed. As agents take over more implementation details, a third pillar emerges—Continuous Validation (or Continuous Verification): using OpenTelemetry traces, metrics, and logs to continuously prove that running services actually behave the way we think they do. The next slide shows how we wire that directly into our branch deploys and MRs.",
+    )
+
+    # =========================================================================
+    # SLIDE 25: Validation roadmap
+    # =========================================================================
+    s = prs.slides.add_slide(blank)
+    add_header(
+        s,
+        25,
         "Validation roadmap",
         "Where we're heading",
         "Validate behavior in a running system, not just in CI",
