@@ -40,7 +40,7 @@ SLIDE_W = 13.333
 SLIDE_H = 7.5
 MARGIN_X = 0.67
 CONTENT_W = SLIDE_W - 2 * MARGIN_X  # 11.993" (~12.0")
-TOTAL_SLIDES = 30
+TOTAL_SLIDES = 31
 
 
 def apply_slide_background(slide):
@@ -619,55 +619,144 @@ def build_presentation(out_path):
     apply_theme_colors(prs)
     blank = prs.slide_layouts[6]
 
+    import os
+
     # =========================================================================
-    # SLIDE 1: Welcome
+    # SLIDE 1: Cover
     # =========================================================================
     s = prs.slides.add_slide(blank)
     apply_slide_background(s)
 
-    _, tf = add_textbox(s, MARGIN_X, 0.85, 8.0, 0.30)
-    add_run(tf.paragraphs[0], "DEVELOPER ENABLEMENT", size=11, color=ACCENT, bold=True, spacing=150)
+    _, tf = add_textbox(s, MARGIN_X, 0.92, 6.2, 0.30)
+    add_run(tf.paragraphs[0], "DEVELOPER ENABLEMENT · AGENTIC SDLC", size=10.5, color=ACCENT, bold=True, spacing=140)
 
-    _, tf = add_textbox(s, MARGIN_X, 1.25, 10.5, 1.80)
+    _, tf = add_textbox(s, MARGIN_X, 1.32, 6.3, 1.80)
     p1 = tf.paragraphs[0]
-    add_run(p1, "Same lifecycle.", size=46, color=TEXT, bold=True)
+    add_run(p1, "Same lifecycle.", size=44, color=TEXT, bold=True)
     p2 = tf.add_paragraph()
-    add_run(p2, "Different focus.", size=46, color=ACCENT, bold=True)
+    add_run(p2, "Different focus.", size=44, color=ACCENT, bold=True)
 
-    _, tf = add_textbox(s, MARGIN_X, 3.15, 9.5, 0.78)
+    _, tf = add_textbox(s, MARGIN_X, 3.22, 5.95, 0.85)
     ps = tf.paragraphs[0]
     ps.line_spacing = 1.25
     add_run(
         ps,
-        "How our SDLC changes when every step has an agent beside it,\nand where people still decide.",
-        size=16,
+        "How our SDLC changes when every step has an agent beside it, and where people still decide.",
+        size=14.5,
         color=MUTED,
     )
 
-    journey = [
-        ("01", "Vocabulary"),
-        ("02", "Our setup"),
-        ("03", "Used to vs going to"),
-        ("04", "Validation"),
-        ("05", "Practice"),
-    ]
-    jw = (CONTENT_W - 4 * 0.20) / 5.0
-    for i, (num, label) in enumerate(journey):
-        jx = MARGIN_X + i * (jw + 0.20)
-        add_box(s, jx, 4.30, jw, 1.25, fill=PANEL, border=LINE, border_pt=1.25, rounded=0.08)
-        add_pill_badge(s, jx + 0.18, 4.48, num, bg=ACCENT, fg=BG, w=0.46, h=0.25, size=9.5)
-        _, tf_j = add_textbox(s, jx + 0.18, 4.88, jw - 0.32, 0.48)
-        add_run(tf_j.paragraphs[0], label, size=13, color=TEXT, bold=True)
+    # Author attribution card
+    _, tf_auth = add_box(
+        s,
+        MARGIN_X,
+        4.35,
+        5.15,
+        1.08,
+        fill=PANEL_LIGHT,
+        border=LINE,
+        border_pt=0.9,
+        rounded=0.07,
+        anchor=MSO_ANCHOR.MIDDLE,
+        pad=(0.26, 0.12, 0.18, 0.12),
+    )
+    pa0 = tf_auth.paragraphs[0]
+    pa0.space_after = Pt(3)
+    add_run(pa0, "Brandon Apol", size=16.5, color=TEXT, bold=True)
+    pa1 = tf_auth.add_paragraph()
+    add_run(pa1, "SRE Lead for Authorization Tooling", size=11.5, color=ACCENT, bold=True)
 
-    _, tf_hint = add_textbox(s, MARGIN_X, 5.95, 10.0, 0.35)
-    add_run(tf_hint.paragraphs[0], "Agentic SDLC Walkthrough · Check speaker notes on each slide for presenter cues", size=10.5, color=WARNING)
+    auth_bar = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(MARGIN_X), Inches(4.39), Inches(0.065), Inches(1.00))
+    auth_bar.fill.solid()
+    auth_bar.fill.fore_color.rgb = ACCENT
+    auth_bar.line.fill.background()
+
+    # Right column: framed @ThePrimeagen tweet screenshot
+    tx_card = 6.95
+    tw_card = SLIDE_W - MARGIN_X - tx_card  # 5.713"
+    cy_card = 1.82
+    add_box(s, tx_card, cy_card, tw_card, 2.98, fill=PANEL, border=LINE, border_pt=1.25, rounded=0.06)
+
+    tweet_img = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "primeagen-tweet.png"))
+    img_w = tw_card - 0.44  # 5.273" -> height = 5.273 * (225/601) = 1.974"
+    img_h = img_w * (225.0 / 601.0)
+    # Thin dark frame behind screenshot
+    add_box(s, tx_card + 0.20, cy_card + 0.20, img_w + 0.04, img_h + 0.04, fill=RGBColor(0x00, 0x00, 0x00), border=LINE_SUBTLE, border_pt=1.0, rounded=0.04)
+    s.shapes.add_picture(tweet_img, Inches(tx_card + 0.22), Inches(cy_card + 0.22), width=Inches(img_w))
+
+    _, tf_tcap = add_textbox(s, tx_card + 0.22, cy_card + 0.22 + img_h + 0.16, img_w, 0.56)
+    ptc = tf_tcap.paragraphs[0]
+    ptc.line_spacing = 1.22
+    add_run(
+        ptc,
+        "Assumptions expire every quarter—which is why shared process, clear specs, and deterministic gates matter more than any single tool.",
+        size=10.2,
+        color=MUTED,
+        italic=True,
+    )
 
     # Footer on slide 1
+    line_shp1 = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(MARGIN_X), Inches(7.04), Inches(CONTENT_W), Inches(0.012))
+    line_shp1.fill.solid()
+    line_shp1.fill.fore_color.rgb = LINE_SUBTLE
+    line_shp1.line.fill.background()
+
+    _, tf_fl1 = add_textbox(s, MARGIN_X, 7.10, 6.0, 0.25)
+    add_run(tf_fl1.paragraphs[0], "Brandon Apol · SRE Lead for Authorization Tooling", size=8.5, color=SUBTLE)
+
     _, tf_fr = add_textbox(s, SLIDE_W - MARGIN_X - 4.0, 7.10, 4.0, 0.25)
     p_fr = tf_fr.paragraphs[0]
     p_fr.alignment = PP_ALIGN.RIGHT
-    add_run(p_fr, f"1 / {TOTAL_SLIDES} · Welcome", size=8.5, color=SUBTLE)
+    add_run(p_fr, f"1 / {TOTAL_SLIDES} · Cover", size=8.5, color=SUBTLE)
 
+    set_notes(
+        s,
+        "Introduce yourself (Brandon Apol, SRE Lead for Authorization Tooling) and use ThePrimeagen's post to break the ice: the AI tooling landscape resets every three months, so chasing the newest prompt trick is a losing game. What endures is how we specify, verify, and review our work.",
+    )
+
+    # =========================================================================
+    # SLIDE 2: Welcome / The journey
+    # =========================================================================
+    s = prs.slides.add_slide(blank)
+    add_header(
+        s,
+        2,
+        "Welcome",
+        "The journey",
+        "Five parts, one unchanged lifecycle",
+        "We are not throwing out our process. We are moving our attention to where human judgment counts most.",
+    )
+    journey = [
+        ("01", "Vocabulary", "Prompts, context, skills, MCP, RAG, and deterministic gates."),
+        ("02", "Our setup", "codex-setup harnesses vs. centralized software factories."),
+        ("03", "Used to vs going to", "All seven phases of our SDLC, side by side."),
+        ("04", "Validation", "Proving behavior in CI and in running systems via telemetry."),
+        ("05", "Practice", "Daily sprint flow, end-to-end ticket simulation, and Q&A."),
+    ]
+    jw = (CONTENT_W - 4 * 0.18) / 5.0
+    for i, (num, label, jdesc) in enumerate(journey):
+        jx = MARGIN_X + i * (jw + 0.18)
+        add_box(s, jx, 1.92, jw, 2.55, fill=PANEL, border=LINE, border_pt=1.25, rounded=0.07)
+        add_pill_badge(s, jx + 0.16, 2.10, num, bg=ACCENT, fg=BG, w=0.46, h=0.25, size=9.5)
+        _, tf_j = add_textbox(s, jx + 0.16, 2.50, jw - 0.32, 1.78)
+        pj0 = tf_j.paragraphs[0]
+        pj0.space_after = Pt(6)
+        add_run(pj0, label, size=13, color=TEXT, bold=True)
+        pj1 = tf_j.add_paragraph()
+        pj1.line_spacing = 1.18
+        add_run(pj1, jdesc, size=10, color=MUTED)
+
+    add_callout(
+        s,
+        MARGIN_X,
+        4.85,
+        CONTENT_W,
+        0.95,
+        [
+            ("accent", "Session plan: "),
+            "roughly 45–60 minutes, including an interactive ticket run and open discussion on review depth and agent autonomy.",
+        ],
+    )
     set_notes(
         s,
         "Set the frame in one sentence: we are not throwing out our process. The phases stay the same; what changes is where we spend our attention. Roughly 45 to 60 minutes including the demo and questions.",
