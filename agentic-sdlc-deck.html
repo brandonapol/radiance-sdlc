@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agentic SDLC: Same lifecycle, different focus</title>
+  <meta name="claude:search" content="An interactive slide deck for a software team that compares its traditional development flow with an AI-assisted, spec-driven flow. Presenters page through slides covering skills, MCP, RAG, context engineering, deterministic versus non-deterministic tooling, and each lifecycle phase side by side. Dark navy theme with mint accents, clickable term cards, a ticket simulation, quizzes, and toggleable speaker notes.">
+  <style>
+    :root {
+      --bg: #101722;
+      --panel: #172231;
+      --panel-light: #1d2d40;
+      --text: #eef5fb;
+      --muted: #a9bac9;
+      --accent: #67e8c1;
+      --accent-dark: #123c3b;
+      --warning: #ffd27d;
+      --danger: #ff9c9c;
+      --human: #9cc3ff;
+      --line: #304357;
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+    * { box-sizing: border-box; min-width: 0; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: radial-gradient(circle at top right, #203b54, var(--bg) 48%);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: clip;
+    }
+    main { min-height: 100vh; padding: 5vh 7vw 10vh; }
+    .deck { max-width: 1100px; margin: auto; }
+    .slide { display: none; min-height: 67vh; animation: enter .25s ease-out; }
+    .slide.active { display: block; }
+    @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .eyebrow { color: var(--accent); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { max-width: 850px; margin: 1rem 0; font-size: clamp(2.4rem, 7vw, 5.4rem); line-height: 1.02; }
+    h2 { margin-top: 0; font-size: clamp(2rem, 4vw, 3.4rem); line-height: 1.1; text-wrap: balance; }
+    h3 { margin-bottom: .4rem; }
+    p { max-width: 750px; color: var(--muted); }
+    a { color: var(--accent); }
+    .subtitle { font-size: 1.25rem; }
+    .hint { color: var(--warning); font-size: .95rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    .card, .step, .callout { padding: 1.15rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(23, 34, 49, .9); }
+    .term-card { width: 100%; color: var(--text); text-align: left; }
+    .term-card:hover, .term-card:focus-visible, .term-card.selected { border-color: var(--accent); background: var(--panel-light); }
+    .card p, .step p { margin-bottom: 0; font-size: .95rem; }
+    .flow { display: flex; flex-wrap: wrap; gap: .65rem; margin: 2rem 0; }
+    button { border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: var(--panel); cursor: pointer; font: inherit; padding: .65rem .9rem; min-height: 44px; }
+    button:hover, button:focus-visible { border-color: var(--accent); }
+    button:disabled { opacity: .4; cursor: default; }
+    .flow button.selected { color: var(--bg); background: var(--accent); }
+    .detail { min-height: 120px; margin-top: 1rem; }
+    .diagram { display: block; width: 100%; height: auto; margin: 1.5rem 0; overflow: visible; }
+    .diagram .box { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
+    .diagram .box.highlight { fill: var(--accent-dark); stroke: var(--accent); }
+    .diagram .label { fill: var(--text); font: 700 15px system-ui, sans-serif; text-anchor: middle; }
+    .diagram .small-label { fill: var(--muted); font: 13px system-ui, sans-serif; text-anchor: middle; }
+    .diagram .arrow { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .video-card { overflow: hidden; padding: 0; }
+    .video-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+    .video-card h3, .video-card p { margin: 1rem 1.15rem; }
+    .questions-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 1rem; }
+    .question-space { min-height: 260px; border: 2px dashed var(--accent); border-radius: 14px; display: grid; place-items: center; color: var(--muted); background: rgba(23, 34, 49, .55); }
+    .badge { display: inline-block; padding: .2rem .55rem; border-radius: 999px; color: var(--bg); background: var(--accent); font-size: .8rem; font-weight: 700; }
+    .badge.warn { background: var(--warning); }
+    .badge.human { background: var(--human); }
+    .timeline { display: grid; gap: .75rem; margin: 1.5rem 0; }
+    .timeline .step { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: .8rem; }
+    .number { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--bg); background: var(--accent); font-weight: 800; }
+    .status { color: var(--warning); font-size: .9rem; white-space: nowrap; }
+    .status.done { color: var(--accent); }
+    .status.failed { color: var(--danger); }
+    .quiz { margin-bottom: 1.5rem; }
+    .quiz button { display: block; width: 100%; margin: .55rem 0; text-align: left; }
+    .feedback { min-height: 1.8rem; margin-top: .4rem; font-weight: 700; }
+    .callout { border-color: var(--accent); background: var(--accent-dark); margin-top: 1rem; }
+    .callout.warning { border-color: var(--warning); background: #3d3019; }
+    .controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; flex-wrap: wrap; }
+    .controls button { min-width: 5rem; }
+    .controls .mid { display: flex; gap: .8rem; align-items: center; }
+    #counter { color: var(--muted); }
+    ul { color: var(--muted); padding-left: 1.2rem; }
+    li { margin: .45rem 0; }
+    code { padding: .1rem .3rem; border-radius: 4px; color: var(--accent); background: #0b111a; overflow-wrap: anywhere; }
+    .quote { margin: 1.25rem 0; padding: 1rem 1.25rem; border-left: 4px solid var(--accent); border-radius: 0 14px 14px 0; background: rgba(29, 45, 64, .8); max-width: 760px; }
+    .quote blockquote { margin: 0; font-size: 1.3rem; line-height: 1.35; color: var(--text); }
+    .quote figcaption { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
+    .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .compare .old { border-style: dashed; }
+    .compare .old h3 { color: var(--muted); }
+    .compare .new { border-color: var(--accent); }
+    .compare ul { margin: .4rem 0 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .chip { display: inline-flex; gap: .4rem; align-items: center; padding: .35rem .7rem; border-radius: 999px; font-size: .88rem; border: 1.5px solid; }
+    .chip.d { border-color: var(--accent); color: var(--accent); }
+    .chip.n { border-color: var(--warning); color: var(--warning); border-style: dashed; }
+    .chip.h { border-color: var(--human); color: var(--human); }
+    .legend { color: var(--muted); font-size: .85rem; margin-top: .6rem; }
+    .phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .6rem; margin: 1.5rem 0; }
+    .phase { padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+    .phase strong { display: block; margin-bottom: .3rem; }
+    .phase small { display: block; color: var(--muted); font-size: .82rem; line-height: 1.35; }
+    .phase .ai { color: var(--warning); margin-top: .4rem; }
+    .phase .gate { color: var(--accent); margin-top: .3rem; }
+    .phase.focus { border-color: var(--accent); background: var(--accent-dark); }
+    .bars { display: grid; gap: .9rem; margin: 1.5rem 0; }
+    .bar-row { display: grid; grid-template-columns: 7rem 1fr; gap: .8rem; align-items: center; }
+    .bar-row > span { color: var(--muted); font-weight: 700; }
+    .bar { display: flex; height: 46px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+    .bar div { display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: var(--bg); white-space: nowrap; overflow: hidden; }
+    .s1 { background: var(--human); } .s2 { background: #5a6f85; color: var(--text) !important; } .s3 { background: var(--accent); } .s4 { background: var(--warning); } .s5 { background: #c7a6ff; }
+    .s6 { background: var(--danger); }
+    .key { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: .85rem; }
+    .key i { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin-right: .35rem; vertical-align: -1px; }
+    .sorter { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+    .sorter button.d { border-color: var(--accent); color: var(--accent); }
+    .sorter button.n { border-color: var(--warning); color: var(--warning); border-style: dashed; }
+    .skillmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; margin: 1.5rem 0; }
+    .skillcol { padding: .8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); position: relative; }
+    .skillcol h3 { margin: 0 0 .6rem; font-size: 1rem; color: var(--accent); }
+    .skillcol code { display: block; margin: .35rem 0; font-size: .82rem; }
+    .skillcol .mode { color: var(--muted); font-size: .78rem; margin-top: .5rem; }
+    .env { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.4fr); gap: 1rem; align-items: stretch; margin: 1.5rem 0; }
+    .env .arrowcell { display: grid; place-items: center; color: var(--accent); font-size: 2rem; }
+    .env .ws { border: 2px solid var(--accent); }
+    .env .ws .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .env .ws .card { padding: .7rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    td:first-child { color: var(--text); }
+    .notes { display: none; margin-top: 1.5rem; padding: 1rem 1.2rem; border: 1px dashed var(--human); border-radius: 12px; color: var(--human); background: rgba(16, 23, 34, .85); font-size: .95rem; }
+    .notes::before { content: "Speaker notes"; display: block; font-weight: 700; margin-bottom: .3rem; }
+    body.show-notes .notes { display: block; }
+    html.preview-document, body.preview { overflow: hidden; }
+    body.preview { margin: 0; }
+    body.preview main { width: 1000px; min-height: 0; padding: 1rem; }
+    body.preview .slide { min-height: 0; }
+    body.preview .slide.active { height: auto; min-height: 0; overflow: visible; animation: none; }
+    body.preview .controls { display: none; }
+    @media (max-width: 720px) {
+      .video-grid, .compare, .env, .env .ws .grid { grid-template-columns: 1fr; }
+      .env .arrowcell { transform: rotate(90deg); }
+      .skillmap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      main { padding: 5vh 5vw 8vh; }
+      .slide { min-height: 72vh; }
+      .questions-layout { grid-template-columns: 1fr; }
+      .timeline .step { grid-template-columns: 2.2rem 1fr; }
+      .status { grid-column: 2; }
+      .bar-row { grid-template-columns: 1fr; }
+      .bar div { font-size: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="deck">
+
+      <section class="slide active" data-title="Welcome">
+        <div class="eyebrow">Developer enablement</div>
+        <h1>Same lifecycle.<br>Different focus.</h1>
+        <p class="subtitle">How our SDLC changes when every step has an agent beside it,<br>and where people still decide.</p>
+        <div class="flow" aria-label="Journey">
+          <span class="card"><span class="badge">01</span><br>Vocabulary</span>
+          <span class="card"><span class="badge">02</span><br>Our setup</span>
+          <span class="card"><span class="badge">03</span><br>Used to vs going to</span>
+          <span class="card"><span class="badge">04</span><br>Validation</span>
+          <span class="card"><span class="badge">05</span><br>Practice</span>
+        </div>
+        <button id="start-demo">Start →</button>
+        <p class="hint">Arrow keys to move. Press N for speaker notes.</p>
+        <aside class="notes">Set the frame in one sentence: we are not throwing out our process. The phases stay the same; what changes is where we spend our attention. Roughly 45 to 60 minutes including the demo and questions.</aside>
+      </section>
+
+      <section class="slide" data-title="Why shared practice">
+        <div class="eyebrow">Connect</div>
+        <h2>Software teams have always raised the abstraction level</h2>
+        <p>Shared tools and practices help developers produce consistent, reliable code.</p>
+        <div class="grid">
+          <div class="card"><span class="badge">Formatters</span><h3>Same shape</h3><p>Every file follows the same layout without debating whitespace.</p></div>
+          <div class="card"><span class="badge">Linters</span><h3>Same checks</h3><p>Every change gets the same fast feedback before review.</p></div>
+          <div class="card"><span class="badge">Patterns</span><h3>Same vocabulary</h3><p>Design patterns make structure familiar.</p></div>
+          <div class="card"><span class="badge">CI and tests</span><h3>Same gates</h3><p>Every contribution proves behavior through shared checks.</p></div>
+        </div>
+        <svg class="diagram" viewBox="0 0 900 145" role="img" aria-label="Abstraction progresses from machine code through assembly and source code to agent-directed work">
+          <defs><marker id="m1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <rect class="box" x="20" y="42" width="155" height="52" rx="10"/><text class="label" x="97" y="73">Machine code</text>
+          <path class="arrow" marker-end="url(#m1)" d="M175 68 H235"/>
+          <rect class="box" x="235" y="42" width="155" height="52" rx="10"/><text class="label" x="312" y="73">Assembly</text>
+          <path class="arrow" marker-end="url(#m1)" d="M390 68 H450"/>
+          <rect class="box" x="450" y="42" width="155" height="52" rx="10"/><text class="label" x="527" y="73">Source code</text>
+          <path class="arrow" marker-end="url(#m1)" d="M605 68 H665"/>
+          <rect class="box highlight" x="665" y="42" width="215" height="52" rx="10"/><text class="label" x="772" y="73">Agent-directed work</text>
+          <text class="small-label" x="450" y="125">Each layer lets people express intent at a higher level.</text>
+        </svg>
+        <figure class="quote">
+          <blockquote>“Right now, process has never been more important.”</blockquote>
+          <figcaption>Matt Pocock, <a href="https://aihero.dev/s/tbyzF8" target="_blank" rel="noreferrer">5 Agent Skills I Use Every Day</a></figcaption>
+        </figure>
+        <aside class="notes">Agents are the next rung on a ladder we have been climbing forever. The point of formatters, linters and CI was never the tool; it was the shared practice. Same here. Pocock (Total TypeScript, now AI Hero) is a good outside voice because he argues fundamentals matter more with agents, not less.</aside>
+      </section>
+
+      <section class="slide" data-title="Where attention goes">
+        <div class="eyebrow">The thesis</div>
+        <h2>We keep the lifecycle. We move our attention.</h2>
+        <p>Implementation is the step agents compress most. The time we get back goes to the ends of the lifecycle: saying precisely what we want, and proving we got it.</p>
+        <div class="bars" aria-label="Illustrative share of engineer attention by activity">
+          <div class="bar-row"><span>Used to</span><div class="bar"><div class="s1" style="width:10%">Spec</div><div class="s2" style="width:50%">Implement</div><div class="s3" style="width:20%">Test</div><div class="s4" style="width:15%">Review</div><div class="s5" style="width:5%"></div></div></div>
+          <div class="bar-row"><span>Going to</span><div class="bar"><div class="s1" style="width:28%">Spec + align</div><div class="s2" style="width:15%">Impl.</div><div class="s3" style="width:25%">Verify</div><div class="s4" style="width:20%">Review</div><div class="s5" style="width:12%">Observe</div></div></div>
+        </div>
+        <div class="key"><span><i class="s1"></i>Clarify and specify</span><span><i class="s2"></i>Write code</span><span><i class="s3"></i>Test and verify</span><span><i class="s4"></i>Review</span><span><i class="s5"></i>Observe in a running system</span></div>
+        <p class="legend">Illustrative proportions, not measured data.</p>
+        <div class="callout"><strong>Not changing:</strong> work items, branches, the TEST_ONLY pipeline, coverage, security scans, DB upgrade scripts, test clusters, Git Flow releases.</div>
+        <aside class="notes">This is the one slide to remember. If someone leaves early, they should leave with: same phases, more time on spec and verification, less on typing. The bars are illustrative; say so out loud.</aside>
+      </section>
+
+      <section class="slide" data-title="How we used to">
+        <div class="eyebrow">Baseline</div>
+        <h2>How we used to: the flow we all know</h2>
+        <p>Seven phases, human-driven at every step, with CI as the shared gate.</p>
+        <div class="phases">
+          <div class="phase"><strong>1 · Implement</strong><small>Branch from main as ACME-444, code, commit daily, DB update script</small></div>
+          <div class="phase"><strong>2 · Test</strong><small>Unit tests, 80% coverage, TEST_ONLY pipeline, rebase and repeat</small></div>
+          <div class="phase"><strong>3 · Deploy to test</strong><small>Override file, kube context, Helm install with branch suffix</small></div>
+          <div class="phase"><strong>4 · Pull request</strong><small>Assign self, tech lead + 2 reviewers, <code>ACME-1258: summary</code></small></div>
+          <div class="phase"><strong>5 · Review & merge</strong><small>Two business days, labels, tech lead squash-merges</small></div>
+          <div class="phase"><strong>6 · Done</strong><small>Definition of Done checklist, docs, follow-on items</small></div>
+          <div class="phase"><strong>7 · Release</strong><small>Release branch, tag, bump, dev deploy, notes, cleanup</small></div>
+        </div>
+        <p>Most of our hours sat in phases 1 to 3: writing code, writing tests, and wrangling the branch deploy.</p>
+        <aside class="notes">Walk this quickly; everyone knows it. The key observation is where the hours went: implementation and the mechanical parts of testing and deploying.</aside>
+      </section>
+
+      <section class="slide" data-title="How we're going to">
+        <div class="eyebrow">Target</div>
+        <h2>How we're going to: same phases, an agent in each</h2>
+        <div class="phases">
+          <div class="phase focus"><strong>1 · Implement</strong><small>Align on the spec first, then the agent drafts code in your Coder workspace</small><small class="ai">AI: GrillMe, implement-ticket</small><small class="gate">Gate: DB upgrade script tested</small></div>
+          <div class="phase focus"><strong>2 · Test</strong><small>Tests first; every bug ships a regression guardrail</small><small class="ai">AI: writes tests, runs them</small><small class="gate">Gate: CI, coverage</small></div>
+          <div class="phase"><strong>3 · Deploy to test</strong><small>Agent prepares overrides and the dry run; you confirm context</small><small class="ai">AI: override + Helm dry run</small><small class="gate">Gate: you remove --dry-run</small></div>
+          <div class="phase"><strong>4 · Pull request</strong><small>PR description built from evidence</small><small class="ai">AI: drafts PR + testing steps</small><small class="gate">Gate: title format, checklist</small></div>
+          <div class="phase focus"><strong>5 · Review & merge</strong><small>Agent pre-review; people review intent and risk</small><small class="ai">AI: review-mr, Council</small><small class="gate">Gate: blast-radius reviewers</small></div>
+          <div class="phase focus"><strong>6 · Done</strong><small>DoD verified with evidence, not vibes</small><small class="ai">AI: verification-before-completion</small><small class="gate">Gate: security scan</small></div>
+          <div class="phase"><strong>7 · Release</strong><small>Notes and cleanup drafted from merged work</small><small class="ai">AI: release notes, cleanup list</small><small class="gate">Gate: dev deploy verified</small></div>
+        </div>
+        <div class="chips"><span class="chip d">Deterministic gate</span><span class="chip n">Non-deterministic assist</span><span class="chip h">Human decision</span></div>
+        <p class="legend">Highlighted phases are where we deliberately spend more human attention.</p>
+        <aside class="notes">Same seven boxes. Each now has an AI helper and a gate. The highlighted ones are where people lean in. We will walk each phase side by side after we get our vocabulary straight.</aside>
+      </section>
+
+      <section class="slide" data-title="Deterministic vs non-deterministic">
+        <div class="eyebrow">Two kinds of tools</div>
+        <h2>Agents propose. Pipelines decide. People own.</h2>
+        <div class="compare">
+          <div class="card new"><h3>Deterministic</h3><p>Same input, same output, every time. These are our gates. An agent can run them; it cannot waive them.</p><ul><li>Compilers, type checkers, linters</li><li>Unit and integration tests</li><li>TEST_ONLY pipeline and coverage</li><li>Security vulnerability scan</li><li>Helm template, <code>--dry-run</code>, Ansible</li></ul></div>
+          <div class="card old" style="border-color:var(--warning)"><h3 style="color:var(--warning)">Non-deterministic</h3><p>Same prompt, different output. Useful for drafting and judgment calls. Never the final word.</p><ul><li>Codex writing code or tests</li><li>Skills (guidance the model interprets)</li><li>Agent code review</li><li>Generated PR text and release notes</li><li>RAG search results</li></ul></div>
+        </div>
+        <p style="margin-top:1.2rem"><strong style="color:var(--text)">Try it:</strong> click a tool to see which side it lands on.</p>
+        <div class="sorter" id="sorter"></div>
+        <div class="feedback" id="sorter-feedback" aria-live="polite"></div>
+        <figure class="quote">
+          <blockquote>“How do I make the easy thing the right thing?”</blockquote>
+          <figcaption>Lauren Tan, Cursor, on steering agents (<a href="https://sozai.app/transcript/lauren-tan-30-ai-agents-ship-prs/" target="_blank" rel="noreferrer">interview transcript</a>)</figcaption>
+        </figure>
+        <aside class="notes">The core design rule of our SDLC: put non-deterministic tools inside a frame of deterministic ones. Tan's point is that agents take the easy path, so you turn the guardrails into the easy path: a failing CI check is more reliable than a reminder in a prompt. Note the trick item in the sorter: a test written by an agent is non-deterministic to produce, but deterministic once committed.</aside>
+      </section>
+
+      <section class="slide" data-title="Vocabulary">
+        <div class="eyebrow">Vocabulary</div>
+        <h2>Prompt, context, skill, MCP, RAG</h2>
+        <p>These get used interchangeably. They are not the same thing. Click each.</p>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+          <button class="card term-card selected" data-term="prompt"><span class="badge">Prompt</span><h3>Prompt engineering</h3><p>How you phrase the ask.</p></button>
+          <button class="card term-card" data-term="context"><span class="badge">Context</span><h3>Context engineering</h3><p>What the agent can see.</p></button>
+          <button class="card term-card" data-term="skill"><span class="badge">Skill</span><h3>Skill</h3><p>How to do a job, reusable.</p></button>
+          <button class="card term-card" data-term="mcp"><span class="badge">MCP</span><h3>MCP</h3><p>What the agent can reach.</p></button>
+          <button class="card term-card" data-term="rag"><span class="badge">RAG</span><h3>RAG</h3><p>What it can look up.</p></button>
+        </div>
+        <div class="card detail" id="term-detail"></div>
+        <table style="margin-top:1rem">
+          <thead><tr><th>Term</th><th>What it is</th><th>Who writes it</th><th>Lives in</th></tr></thead>
+          <tbody>
+            <tr><td>Prompt</td><td>One request</td><td>You, each time</td><td>The chat</td></tr>
+            <tr><td>Skill</td><td>Markdown playbook loaded on demand</td><td>The team, once</td><td>Git, via codex-setup</td></tr>
+            <tr><td>MCP server</td><td>Tool connection with defined actions</td><td>Vendors or us</td><td>Workspace config</td></tr>
+            <tr><td>RAG</td><td>Search that injects relevant text</td><td>Indexed from docs</td><td>A retrieval service</td></tr>
+          </tbody>
+        </table>
+        <aside class="notes">Shortest version: prompt is the ask, context is everything the model sees, a skill is a reusable how-to written once by the team, MCP is a plug for tools like Jira, RAG is search that drops relevant text into the context. Prompt engineering mattered most when context was poor; with good skills and context, prompts can be short.</aside>
+      </section>
+
+      <section class="slide" data-title="Context engineering">
+        <div class="eyebrow">Why context matters</div>
+        <h2>Agents have no memory. Context is how we give them one.</h2>
+        <p>Every session starts blank. Whatever we fail to supply, the agent has to guess or go looking for.</p>
+        <div class="bars" aria-label="Illustrative split of agent effort before and after deliberate context">
+          <div class="bar-row"><span>Without</span><div class="bar"><div class="s2" style="width:50%">Exploring, guessing</div><div class="s6" style="width:28%">Rework</div><div class="s3" style="width:22%">Useful</div></div></div>
+          <div class="bar-row"><span>With</span><div class="bar"><div class="s1" style="width:18%">Loaded</div><div class="s3" style="width:72%">Useful work</div><div class="s6" style="width:10%"></div></div></div>
+        </div>
+        <div class="key"><span><i class="s1"></i>Curated context: ticket, AGENTS.md, skill</span><span><i class="s2"></i>Searching the repo blind</span><span><i class="s3"></i>Work toward the spec</span><span><i class="s6"></i>Rework after wrong guesses</span></div>
+        <p class="legend">Illustrative, not measured.</p>
+        <figure class="quote">
+          <blockquote>“These engineers have a critical flaw: they have no memory.”</blockquote>
+          <figcaption>Matt Pocock, <a href="https://aihero.dev/s/tbyzF8" target="_blank" rel="noreferrer">5 Agent Skills I Use Every Day</a></figcaption>
+        </figure>
+        <div class="callout warning">More context is not better context. Pocock keeps sessions small and fresh because quality drops as the context window fills up.</div>
+        <aside class="notes">This replaces the two cost charts from the original deck. Pocock describes agents as a fleet of decent engineers who forget everything between tasks. AGENTS.md, skills and a well-written ticket are how we hand them the memory. He also warns about long sessions degrading, so prefer a fresh session per ticket over one giant chat.</aside>
+      </section>
+
+      <section class="slide" data-title="Spec-driven">
+        <div class="eyebrow">Specify</div>
+        <h2>Prompts start work. Specifications guide it.</h2>
+        <div class="grid">
+          <div class="card"><span class="badge">Prompt</span><h3>Request</h3><p>Fine when the task is clear and low risk.</p></div>
+          <div class="card"><span class="badge">TDD</span><h3>Test-driven</h3><p>A failing test states the behavior. Code makes it pass.</p></div>
+          <div class="card"><span class="badge">SDD</span><h3>Spec-driven</h3><p>Behavior and constraints are written down before code. Tests prove the spec.</p></div>
+        </div>
+        <svg class="diagram" viewBox="0 0 900 150" role="img" aria-label="Alignment leads to a specification, then tests, then verified behavior">
+          <defs><marker id="m2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <rect class="box" x="20" y="48" width="170" height="54" rx="10"/><text class="label" x="105" y="80">Align (GrillMe)</text>
+          <path class="arrow" marker-end="url(#m2)" d="M190 75 H255"/>
+          <rect class="box highlight" x="255" y="48" width="190" height="54" rx="10"/><text class="label" x="350" y="80">Spec in the ticket</text>
+          <path class="arrow" marker-end="url(#m2)" d="M445 75 H510"/>
+          <rect class="box" x="510" y="48" width="150" height="54" rx="10"/><text class="label" x="585" y="80">Failing tests</text>
+          <path class="arrow" marker-end="url(#m2)" d="M660 75 H725"/>
+          <rect class="box" x="725" y="48" width="155" height="54" rx="10"/><text class="label" x="802" y="80">Verified behavior</text>
+          <text class="small-label" x="450" y="132">ADR + Jira ticket make intent reviewable before any code exists</text>
+        </svg>
+        <figure class="quote">
+          <blockquote>“Doing really good TDD has been the most consistent way to improve agent outputs.”</blockquote>
+          <figcaption>Matt Pocock, <a href="https://aihero.dev/s/tbyzF8" target="_blank" rel="noreferrer">5 Agent Skills I Use Every Day</a></figcaption>
+        </figure>
+        <div class="callout warning"><strong>Caveat worth hearing:</strong> Pocock argues against "edit the spec, regenerate the code." Align with a person first, write the spec as the destination, then keep caring about the code itself.</div>
+        <aside class="notes">Spec-driven does not mean the spec is magic. Pocock's workflow starts with a grilling session where the agent questions you until you both agree, and only then writes the spec. He explicitly warns that regenerating code from an edited spec while ignoring the implementation lets quality slide. We keep owning the code.</aside>
+      </section>
+
+      <section class="slide" data-title="Our environment">
+        <div class="eyebrow">Our setup</div>
+        <h2>codex-setup: one reproducible agent environment</h2>
+        <div class="env">
+          <div class="card"><span class="badge">codex-setup</span><h3>Harness wrapper</h3><p>Ansible playbooks, versioned in Git, run against your Coder workspace.</p></div>
+          <div class="arrowcell" aria-hidden="true">→</div>
+          <div class="card ws"><span class="badge">Your Coder workspace</span><h3>Codex, configured the same for everyone</h3>
+            <div class="grid">
+              <div class="card"><strong>Dependencies</strong><p>CLIs, toolchains, kubectl, Helm</p></div>
+              <div class="card"><strong>Skills</strong><p>Our workflow skills, versioned</p></div>
+              <div class="card"><strong>AGENTS.md</strong><p>Shared team rules and context</p></div>
+              <div class="card"><strong>MCP servers</strong><p>Wired for work tracking, Git hosting, docs</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="compare">
+          <div class="card"><h3>Repo files the agent reads first</h3><p><code>AGENTS.md</code> how to work here. <code>DESIGN.md</code> why it is built this way. <code>README.md</code> how to run it.</p></div>
+          <div class="card"><h3>No persistent agents</h3><p>Agents run only inside your session, with your credentials. Close the laptop and the work stops. Every action is attributable to a person.</p></div>
+        </div>
+        <aside class="notes">A harness is the frame around the model: tools, workspace, rules, verification. codex-setup is ours. Because it is Ansible, every workspace gets the same skills and MCP wiring, and changes to them go through review like any other code. Be explicit that we do not run background or cloud agents today. That is a feature for accountability, and a limit worth discussing at the end.</aside>
+      </section>
+
+      <section class="slide" data-title="Workflow">
+        <div class="eyebrow">The flow</div>
+        <h2>From decision to merge</h2>
+        <svg class="diagram" viewBox="0 0 900 170" role="img" aria-label="An accepted ADR becomes stories and Jira tickets, then build, then merge request">
+          <defs><marker id="m3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <rect class="box highlight" x="15" y="45" width="145" height="58" rx="10"/><text class="label" x="87" y="70">Accepted ADR</text><text class="small-label" x="87" y="90">decision</text>
+          <path class="arrow" marker-end="url(#m3)" d="M160 74 H205"/>
+          <rect class="box" x="205" y="45" width="145" height="58" rx="10"/><text class="label" x="277" y="70">Stories</text><text class="small-label" x="277" y="90">value slices</text>
+          <path class="arrow" marker-end="url(#m3)" d="M350 74 H395"/>
+          <rect class="box" x="395" y="45" width="175" height="58" rx="10"/><text class="label" x="482" y="70">Jira tickets</text><text class="small-label" x="482" y="90">spec + DoD</text>
+          <path class="arrow" marker-end="url(#m3)" d="M570 74 H615"/>
+          <rect class="box" x="615" y="45" width="125" height="58" rx="10"/><text class="label" x="677" y="70">Build</text><text class="small-label" x="677" y="90">tests</text>
+          <path class="arrow" marker-end="url(#m3)" d="M740 74 H785"/>
+          <rect class="box" x="785" y="45" width="100" height="58" rx="10"/><text class="label" x="835" y="70">MR</text><text class="small-label" x="835" y="90">review</text>
+          <text class="small-label" x="450" y="145">Architecture flows down into work. Discoveries flow back up.</text>
+        </svg>
+        <div class="flow" aria-label="Workflow steps">
+          <button class="selected" data-flow="adr">ADR</button>
+          <button data-flow="ticket">Ticket</button>
+          <button data-flow="build">Build</button>
+          <button data-flow="verify">Verify</button>
+          <button data-flow="review">Review</button>
+          <button data-flow="feedback">Feedback</button>
+        </div>
+        <div class="card detail" id="flow-detail"></div>
+        <aside class="notes">This is the spine. Click through the six steps; each maps to a skill shipped by codex-setup. The arrow back up matters: when implementation changes the architecture, we update the ADR rather than letting code and docs drift.</aside>
+      </section>
+
+      <section class="slide" data-title="Skills map">
+        <div class="eyebrow">Skills</div>
+        <h2>Skills enable each phase</h2>
+        <div class="skillmap">
+          <div class="skillcol"><h3>Architecture</h3><code>create-tickets-from-adr</code><code>architecture-change</code><div class="mode">ADR in, tickets out</div></div>
+          <div class="skillcol"><h3>Planning</h3><code>review-jira-ticket</code><code>GrillMe</code><div class="mode">Clarify before code</div></div>
+          <div class="skillcol"><h3>Implementation</h3><code>implement-ticket</code><div class="mode">Branch, tests first, small diff</div></div>
+          <div class="skillcol"><h3>Verification</h3><code>verification-before-completion</code><div class="mode">Fresh evidence or it did not happen</div></div>
+          <div class="skillcol"><h3>Review</h3><code>review-mr</code><code>Council</code><div class="mode">Depth scales with risk</div></div>
+        </div>
+        <div class="callout"><strong>Manual trigger:</strong> run any skill with <code>/skill-name</code>. The agent can also pick one up automatically when the task matches its description.</div>
+        <figure class="quote">
+          <blockquote>“Skills don't have to be long to be impactful.”</blockquote>
+          <figcaption>Matt Pocock, <a href="https://aihero.dev/s/tbyzF8" target="_blank" rel="noreferrer">5 Agent Skills I Use Every Day</a></figcaption>
+        </figure>
+        <aside class="notes">A skill is just a folder with a SKILL.md: when to use it and the steps. Many are under a page. GrillMe makes the agent interview you; Council gets independent reviews for high-risk changes. Encourage people to propose new skills through a normal MR to codex-setup.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 1 · Implement">
+        <div class="eyebrow">Phase 1 of 7 · Implement</div>
+        <h2>Implement: align first, then let the agent draft</h2>
+        <div class="compare">
+          <div class="card old"><h3>How we used to</h3><ul><li>Receive the work item</li><li>Branch from main, named <code>ACME-444</code></li><li>Write the feature or fix by hand</li><li>Commit at least once a day</li><li>Write and test a DB update script for every DB change</li></ul></div>
+          <div class="card new"><h3>How we're going to</h3><ul><li><code>review-jira-ticket</code> checks acceptance criteria and DoD are testable</li><li><code>GrillMe</code> questions you until intent is unambiguous</li><li><code>implement-ticket</code> creates the <code>ACME-444</code> branch and drafts code in your workspace</li><li>Agent commits small, reviewable steps; you still commit daily</li><li>Agent drafts the DB upgrade script; you run it against the current supported version</li></ul></div>
+        </div>
+        <div class="chips"><span class="chip d">DB upgrade script tested from current supported version</span><span class="chip n">Ticket review, GrillMe, draft code</span><span class="chip h">You approve the spec before code</span></div>
+        <aside class="notes">Biggest shift in the whole deck. We used to start by typing. Now we start by making the ticket good enough that an agent cannot misread it. If GrillMe surfaces a question nobody can answer, that is a finding: go back to the PO or architect, not forward to code.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 2 · Test">
+        <div class="eyebrow">Phase 2 of 7 · Test</div>
+        <h2>Test: tests come first, and CI stays the judge</h2>
+        <div class="compare">
+          <div class="card old"><h3>How we used to</h3><ul><li>Add or update unit tests after the code</li><li>Run all unit tests, keep 80% coverage</li><li>Test with dependent services</li><li>Run the branch pipeline with <code>TEST_ONLY=true</code></li><li>Rebase onto main, repeat testing</li></ul></div>
+          <div class="card new"><h3>How we're going to</h3><ul><li>Red, green, refactor: agent writes the failing test before the code</li><li><strong>Every bug ticket ships a regression test</strong> so it cannot come back</li><li>Agent runs the suite locally and reports real output</li><li><code>TEST_ONLY</code> pipeline and coverage unchanged, and authoritative</li><li>Agent handles the rebase; you resolve anything semantic</li></ul></div>
+        </div>
+        <div class="chips"><span class="chip d">TEST_ONLY pipeline</span><span class="chip d">Coverage at or above 80%</span><span class="chip d">Regression test per bug</span><span class="chip n">Agent-written tests</span><span class="chip h">You check tests assert behavior</span></div>
+        <figure class="quote">
+          <blockquote>“Red-green-refactor with agents is incredible.”</blockquote>
+          <figcaption>Matt Pocock, <a href="https://aihero.dev/s/tbyzF8" target="_blank" rel="noreferrer">5 Agent Skills I Use Every Day</a></figcaption>
+        </figure>
+        <aside class="notes">We have a lot of CI and that does not change. What changes is ordering: tests first, because a test written after the code tends to describe the code rather than the requirement. New rule worth stating plainly: every bug ticket includes a guardrail test. Watch for agents gaming coverage with assertion-free tests; that is a review item.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 3 · Deploy to test">
+        <div class="eyebrow">Phase 3 of 7 · Deploy to a test cluster</div>
+        <h2>Deploy: the agent preps, you pull the trigger</h2>
+        <div class="compare">
+          <div class="card old"><h3>How we used to</h3><ul><li>Run the test-override generation script, review the file</li><li><code>kubectl config use-context</code>, check namespace and auth</li><li>Confirm the test image exists in the registry</li><li>Helm install with branch-suffixed release name</li><li>Remove <code>--dry-run</code> when ready</li><li>Record testing steps in the work item</li></ul></div>
+          <div class="card new"><h3>How we're going to</h3><ul><li>Agent runs the override script and explains the diff</li><li>Agent checks the image tag and runs Helm with <code>--dry-run</code></li><li><strong>You</strong> confirm context, namespace and login</li><li><strong>You</strong> remove <code>--dry-run</code></li><li>Agent runs Go integration tests and updates host config</li><li>Agent drafts tester steps into the work item; you edit</li></ul></div>
+        </div>
+        <div class="chips"><span class="chip d">helm --dry-run, image exists</span><span class="chip n">Override review, testing-step draft</span><span class="chip h">Cluster context and the real install</span></div>
+        <div class="callout warning">Agents run in your workspace with your kube credentials. Treat anything that mutates a cluster as a human-approved step.</div>
+        <aside class="notes">Override example from the old doc still applies: branchName "-444", host service-444, dbaddr database-service-444. The agent is good at this mechanical work. The context switch is the dangerous part: a wrong kube context is how test changes end up somewhere they shouldn't.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 4 · Pull request">
+        <div class="eyebrow">Phase 4 of 7 · Pull request</div>
+        <h2>Pull request: the description is the evidence</h2>
+        <div class="compare">
+          <div class="card old"><h3>How we used to</h3><ul><li>Create the PR, assign yourself</li><li>Add the tech lead and at least two more reviewers</li><li>Title: <code>ACME-1258: Fix entitled-user sorting</code></li><li>Description written from memory</li></ul></div>
+          <div class="card new"><h3>How we're going to</h3><ul><li>Agent drafts the description from what actually ran: tests, coverage, dry run, integration results</li><li>Links back to the ticket and ADR for traceability</li><li>Title format checked automatically</li><li>Reviewers picked by blast radius (next slide)</li><li>You read and own every word before opening it</li></ul></div>
+        </div>
+        <div class="chips"><span class="chip d">Title format, checklist items</span><span class="chip n">Drafted description</span><span class="chip h">You sign off on the claims</span></div>
+        <aside class="notes">A PR description that says "tests pass" is a claim. One that pastes the pipeline link and coverage number is evidence. The agent has the transcript of what it ran, so make it produce evidence. Then read it: an agent's confidence is not evidence.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 5 · Review & merge">
+        <div class="eyebrow">Phase 5 of 7 · Review and merge</div>
+        <h2>Review: people review intent and risk, not whitespace</h2>
+        <div class="compare">
+          <div class="card old"><h3>How we used to</h3><ul><li>Review within two business days</li><li>Test using the work item's steps</li><li>Fixed reviewer count: tech lead + two</li><li>Author addresses comments, retests</li><li>Tech lead squash-merges into main</li></ul></div>
+          <div class="card new"><h3>How we're going to <span class="badge warn">Proposed</span></h3><ul><li><code>review-mr</code> runs a first pass in a fresh context before humans look</li><li>Reviewer count and depth scale with blast radius</li><li><code>Council</code> for security, data and production-impacting changes</li><li>Humans focus on intent, design and missing cases</li><li>Squash merge with a clean message, unchanged</li></ul></div>
+        </div>
+        <div class="chips"><span class="chip d">All checklist items and tasks resolved</span><span class="chip n">Agent pre-review</span><span class="chip h">Approval and merge</span></div>
+        <figure class="quote">
+          <blockquote>“You as the human are still responsible.”</blockquote>
+          <figcaption>Lauren Tan, Cursor (<a href="https://sozai.app/transcript/lauren-tan-30-ai-agents-ship-prs/" target="_blank" rel="noreferrer">interview transcript</a>)</figcaption>
+        </figure>
+        <aside class="notes">This is the one phase where policy is actually changing, so it is marked proposed. The idea: a docs typo should not need three humans, and a change to auth or data should get more than three. Agent review catches the mechanical stuff so human review time goes to what agents miss: is this the right change at all.</aside>
+      </section>
+
+      <section class="slide" data-title="Blast radius">
+        <div class="eyebrow">Review depth</div>
+        <h2>Review the change, not just the diff</h2>
+        <svg class="diagram" viewBox="0 0 900 135" role="img" aria-label="Review depth increases with blast radius">
+          <defs><marker id="m4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <path class="arrow" marker-end="url(#m4)" d="M45 105 H855"/>
+          <rect class="box" x="65" y="53" width="180" height="45" rx="10"/><text class="label" x="155" y="81">Low</text>
+          <rect class="box" x="360" y="35" width="180" height="63" rx="10"/><text class="label" x="450" y="73">Medium</text>
+          <rect class="box highlight" x="655" y="15" width="180" height="83" rx="10"/><text class="label" x="745" y="53">High</text><text class="small-label" x="745" y="74">security · data · production</text>
+        </svg>
+        <div class="grid">
+          <div class="card"><h3>Low</h3><p>Docs, config text, isolated tests. Agent review plus one human.</p></div>
+          <div class="card"><h3>Medium</h3><p>Feature code. Trace callers, check compatibility. Tech lead plus one.</p></div>
+          <div class="card"><h3>High</h3><p>Auth, data, migrations, Helm values for prod. Tech lead plus two, and Council.</p></div>
+        </div>
+        <p class="legend">Reviewer counts are a starting proposal for discussion.</p>
+        <div class="callout warning"><strong>Avoid cognitive surrender:</strong> read the implementation and check the claims yourself.</div>
+        <aside class="notes">Put the counts up as a strawman and invite pushback in Q&amp;A. Authorization tooling means a lot of our changes are high blast radius by default; that is fine, it just means those keep the full treatment.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 6 · Definition of Done">
+        <div class="eyebrow">Phase 6 of 7 · Definition of Done</div>
+        <h2>Done means evidence for every line</h2>
+        <table>
+          <thead><tr><th>DoD item</th><th>Checked by</th></tr></thead>
+          <tbody>
+            <tr><td>Acceptance criteria met</td><td><span class="chip h">Human</span> with agent evidence</td></tr>
+            <tr><td>Coding standards</td><td><span class="chip d">Linters</span> <span class="chip n">review-mr</span></td></tr>
+            <tr><td>Committed, peer reviewed, comments resolved</td><td><span class="chip d">Git host rules</span> <span class="chip h">Reviewers</span></td></tr>
+            <tr><td>Coverage at least 80%, unit tests pass locally and in TEST_ONLY</td><td><span class="chip d">CI</span></td></tr>
+            <tr><td>DB repos use their pipeline variable</td><td><span class="chip d">CI</span></td></tr>
+            <tr><td>Deployed and tested in a cluster</td><td><span class="chip h">You</span> <span class="chip n">agent runs tests</span></td></tr>
+            <tr><td>Security vulnerability scan passes</td><td><span class="chip d">Scanner, hard gate</span></td></tr>
+            <tr><td>Docs, user docs, follow-on items</td><td><span class="chip n">Agent drafts</span> <span class="chip h">You confirm</span></td></tr>
+          </tbody>
+        </table>
+        <figure class="quote">
+          <blockquote>“The single most important skill that should be in your toolkit is verification.”</blockquote>
+          <figcaption>Lauren Tan, Cursor (<a href="https://sozai.app/transcript/lauren-tan-30-ai-agents-ship-prs/" target="_blank" rel="noreferrer">interview transcript</a>)</figcaption>
+        </figure>
+        <aside class="notes">Same DoD, now with an owner type per line. verification-before-completion makes the agent produce fresh evidence for each item instead of claiming it. Notice how much of the DoD was already deterministic. That is why agents slot in safely here.</aside>
+      </section>
+
+      <section class="slide" data-title="Phase 7 · Release & cleanup">
+        <div class="eyebrow">Phase 7 of 7 · Release and cleanup</div>
+        <h2>Release: Git Flow unchanged, paperwork drafted</h2>
+        <div class="compare">
+          <div class="card old"><h3>How we used to</h3><ul><li>Release branch, sprint-end tag via release tool</li><li>Bump versions for next sprint</li><li>Deploy latest main to dev, run DB update scripts</li><li>Verify features, write release notes</li><li>Clean up test images, feature deployments, gateway config</li></ul></div>
+          <div class="card new"><h3>How we're going to</h3><ul><li>Branching, tagging and semver stay tool-driven</li><li>Agent drafts release notes from squashed commits and linked tickets</li><li>Agent produces the cleanup list for merged branches: images, Helm releases, gateway config</li><li>You verify features on dev and approve deletions</li></ul></div>
+        </div>
+        <div class="chips"><span class="chip d">Release tool, semver, DB scripts</span><span class="chip n">Release notes, cleanup list</span><span class="chip h">Dev verification, deletions</span></div>
+        <aside class="notes">Low drama. Release mechanics were already deterministic. The agent saves time on the writing and on remembering every *-444 resource to clean up. Deletion stays a human approval.</aside>
+      </section>
+
+      <section class="slide" data-title="Validation roadmap">
+        <div class="eyebrow">Where we're heading <span class="badge warn">Roadmap</span></div>
+        <h2>Validate behavior in a running system, not just in CI</h2>
+        <p>Our SRE tooling already sees how services behave. The next step is letting the spec say what "working" looks like in telemetry, then checking it automatically.</p>
+        <svg class="diagram" viewBox="0 0 900 160" role="img" aria-label="Spec defines observable expectations, branch deploy emits OpenTelemetry data, automated checks compare, evidence goes to the MR">
+          <defs><marker id="m5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <rect class="box highlight" x="15" y="45" width="190" height="62" rx="10"/><text class="label" x="110" y="72">Spec</text><text class="small-label" x="110" y="92">expected signals</text>
+          <path class="arrow" marker-end="url(#m5)" d="M205 76 H245"/>
+          <rect class="box" x="245" y="45" width="190" height="62" rx="10"/><text class="label" x="340" y="72">Branch deploy</text><text class="small-label" x="340" y="92">emits OTel data</text>
+          <path class="arrow" marker-end="url(#m5)" d="M435 76 H475"/>
+          <rect class="box" x="475" y="45" width="190" height="62" rx="10"/><text class="label" x="570" y="72">Automated check</text><text class="small-label" x="570" y="92">traces, metrics, logs</text>
+          <path class="arrow" marker-end="url(#m5)" d="M665 76 H705"/>
+          <rect class="box" x="705" y="45" width="180" height="62" rx="10"/><text class="label" x="795" y="72">Evidence on MR</text><text class="small-label" x="795" y="92">pass or fail</text>
+          <text class="small-label" x="450" y="140">Deterministic checks on real behavior close the loop on non-deterministic code.</text>
+        </svg>
+        <div class="grid">
+          <div class="card"><h3>Example expectation</h3><p>"Sorting entitled users adds no new error spans and keeps p95 latency near baseline."</p></div>
+          <div class="card"><h3>Why it fits agents</h3><p>An agent can write the code; telemetry tells us whether the service still behaves.</p></div>
+          <div class="card"><h3>Not yet</h3><p>Today this is manual observation. This is direction, not current practice.</p></div>
+        </div>
+        <aside class="notes">Mark clearly as roadmap. The pitch: as code gets cheaper to produce, validation becomes the bottleneck, and we are an SRE-heavy org that already has good observability. The example is hypothetical; do not promise dates.</aside>
+      </section>
+
+      <section class="slide" data-title="Daily sprint">
+        <div class="eyebrow">Day to day</div>
+        <h2>Use the workflow during the sprint</h2>
+        <div class="timeline">
+          <div class="step"><span class="number">1</span><div><strong>Start with intent</strong><p>Confirm the ADR, ticket, acceptance criteria and DoD.</p></div><span class="status done">Plan</span></div>
+          <div class="step"><span class="number">2</span><div><strong>Make progress visible</strong><p>Keep the agent's plan, changes, checks and blockers reviewable.</p></div><span class="status done">Build</span></div>
+          <div class="step"><span class="number">3</span><div><strong>Review before handoff</strong><p>Use evidence and blast radius to choose review depth.</p></div><span class="status done">Review</span></div>
+          <div class="step"><span class="number">4</span><div><strong>Feed discoveries back</strong><p>Update the ticket, or propose an ADR change when architecture moves.</p></div><span class="status done">Learn</span></div>
+        </div>
+        <svg class="diagram" viewBox="0 0 900 190" role="img" aria-label="Rework loop from review finding through rework, verification and readiness">
+          <defs><marker id="m6" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#67e8c1"/></marker></defs>
+          <rect class="box" x="35" y="62" width="180" height="58" rx="10"/><text class="label" x="125" y="87">Review finds a gap</text><text class="small-label" x="125" y="106">missing behavior</text>
+          <path class="arrow" marker-end="url(#m6)" d="M215 91 H270"/>
+          <rect class="box highlight" x="270" y="62" width="180" height="58" rx="10"/><text class="label" x="360" y="87">Rework code or tests</text><text class="small-label" x="360" y="106">resolve the finding</text>
+          <path class="arrow" marker-end="url(#m6)" d="M450 91 H505"/>
+          <rect class="box" x="505" y="62" width="180" height="58" rx="10"/><text class="label" x="595" y="87">Verify again</text><text class="small-label" x="595" y="106">fresh evidence</text>
+          <path class="arrow" marker-end="url(#m6)" d="M685 91 H740"/>
+          <rect class="box" x="740" y="62" width="125" height="58" rx="10"/><text class="label" x="802" y="87">Ready?</text><text class="small-label" x="802" y="106">yes → handoff</text>
+          <path class="arrow" marker-end="url(#m6)" d="M802 120 V160 H360 V120"/>
+          <text class="small-label" x="580" y="179">no → update intent and repeat</text>
+        </svg>
+        <aside class="notes">From the original deck. Emphasize step 4: when review finds a gap, fix the ticket or skill too, so the next agent run doesn't repeat the miss.</aside>
+      </section>
+
+      <section class="slide" data-title="Simulation">
+        <div class="eyebrow">Demonstrate</div>
+        <h2>Run one ticket end to end</h2>
+        <p>Example ticket: <code>ACME-1258: Fix entitled-user sorting</code></p>
+        <div class="timeline" id="timeline"></div>
+        <button id="run-demo">Run the example</button>
+        <button id="fix-demo" hidden>Agent adds the missing test, rerun</button>
+        <button id="reset-demo">Reset</button>
+        <p id="demo-message" class="hint" aria-live="polite">Watch for the deterministic gate.</p>
+        <p class="legend">Sample run; numbers are illustrative.</p>
+        <aside class="notes">Run it live. The pipeline step fails on coverage; that is the deterministic gate catching non-deterministic output. Click the fix button to show the loop closing. If you have time, follow with the live Coder demo.</aside>
+      </section>
+
+      <section class="slide" data-title="Expectations">
+        <div class="eyebrow">Set expectations</div>
+        <h2>What changes, and what does not</h2>
+        <div class="grid">
+          <div class="card"><h3>Expect</h3><ul><li>Sharper tickets and DoD</li><li>Tests first; a regression test with every bug</li><li>PRs that carry evidence</li><li>Review depth that tracks risk</li><li>Agents only in your Coder session</li></ul></div>
+          <div class="card"><h3>Do not expect</h3><ul><li>Agents to resolve unclear intent</li><li>Passing tests to replace review</li><li>CI, coverage or security scans to loosen</li><li>Background agents doing work overnight</li><li>Automation to remove accountability</li></ul></div>
+        </div>
+        <aside class="notes">Pause here for a beat. People worry about two things: quality slipping and their job changing. Answer both: gates are unchanged or stricter, and the job shifts toward the parts that need judgment.</aside>
+      </section>
+
+      <section class="slide" data-title="Knowledge check">
+        <div class="eyebrow">Check understanding</div>
+        <h2>Choose the next action</h2>
+        <div class="quiz">
+          <p><strong>The ticket has unclear acceptance criteria. What happens next?</strong></p>
+          <button data-answer="wrong" data-why="Not yet. Unclear intent needs a person.">Ask the agent to make reasonable assumptions.</button>
+          <button data-answer="right" data-why="Correct. Clarify intent before implementation.">Run review-jira-ticket or GrillMe, then clarify with the PO.</button>
+          <button data-answer="wrong" data-why="Not yet. Coding first just moves the ambiguity into the diff.">Start coding and fix it in review.</button>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+        <div class="quiz">
+          <p><strong>The agent says all tests pass, but the TEST_ONLY pipeline shows 78% coverage. Which wins?</strong></p>
+          <button data-answer="right" data-why="Correct. Deterministic gates decide.">The pipeline. Add tests until it passes.</button>
+          <button data-answer="wrong" data-why="Not yet. An agent's report is a claim, not evidence.">The agent. It ran the tests itself.</button>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+        <div class="quiz">
+          <p><strong>You fixed a bug in token refresh. What must the PR include?</strong></p>
+          <button data-answer="wrong" data-why="Not quite. Coverage alone doesn't stop a regression.">Only the fix, since coverage is above 80%.</button>
+          <button data-answer="right" data-why="Correct. Every bug ships a guardrail test.">The fix plus a regression test that fails without it.</button>
+          <div class="feedback" aria-live="polite"></div>
+        </div>
+        <aside class="notes">Three quick ones. Have the room shout answers. The second one is the deterministic vs non-deterministic point in a single sentence.</aside>
+      </section>
+
+      <section class="slide" data-title="Podcast clips">
+        <div class="eyebrow">Listen</div>
+        <h2>Hear the ideas in practice</h2>
+        <p>Matt Pocock explains related ideas in his own words.</p>
+        <div class="video-grid">
+          <div class="card video-card">
+            <a class="video-frame" href="https://youtu.be/Z8lf5oWKfj0?t=895" target="_blank" rel="noreferrer" style="display:grid;place-items:center;background:var(--accent-dark);text-decoration:none;font-size:1.4rem;font-weight:700">▶ Play 14:55–25:35</a>
+            <h3>Context and agentic development</h3>
+            <p>Clip: 14:55–25:35. <a href="https://youtu.be/Z8lf5oWKfj0?t=895" target="_blank" rel="noreferrer">Open at 14:55</a></p>
+          </div>
+          <div class="card video-card">
+            <a class="video-frame" href="https://youtu.be/Z8lf5oWKfj0?t=2127" target="_blank" rel="noreferrer" style="display:grid;place-items:center;background:var(--accent-dark);text-decoration:none;font-size:1.4rem;font-weight:700">▶ Play 35:27–39:27</a>
+            <h3>Working with agents</h3>
+            <p>Clip: 35:27–39:27. <a href="https://youtu.be/Z8lf5oWKfj0?t=2127" target="_blank" rel="noreferrer">Open at 35:27</a></p>
+          </div>
+        </div>
+        <p class="legend">Clips open on YouTube in a new tab.</p>
+        <aside class="notes">Optional depending on time. Ten minutes for the first clip, four for the second.</aside>
+      </section>
+
+      <section class="slide" data-title="Resources">
+        <div class="eyebrow">Continue learning</div>
+        <h2>Starting points</h2>
+        <div class="grid">
+          <div class="card"><h3>Matt Pocock</h3><ul>
+            <li><a href="https://aihero.dev/s/tbyzF8" target="_blank" rel="noreferrer">5 Agent Skills I Use Every Day</a></li>
+            <li><a href="https://www.ai.engineer/talks/v4F1gFy-hqg-software-fundamentals-for-ai-coding" target="_blank" rel="noreferrer">Software Fundamentals Matter More Than Ever</a></li>
+            <li><a href="https://www.ai.engineer/talks/-QFHIoCo-Ko-ai-coding-workflow" target="_blank" rel="noreferrer">Full Walkthrough: Workflow for AI Coding</a></li>
+            <li><a href="https://newsletter.pragmaticengineer.com/p/ai-skills-with-matt-pocock" target="_blank" rel="noreferrer">Pragmatic Engineer: AI Skills</a></li>
+            <li><a href="https://www.youtube.com/watch?v=Z8lf5oWKfj0" target="_blank" rel="noreferrer">Podcast interview, full video</a></li>
+          </ul></div>
+          <div class="card"><h3>Lauren Tan</h3><ul>
+            <li><a href="https://sozai.app/transcript/lauren-tan-30-ai-agents-ship-prs/" target="_blank" rel="noreferrer">Interview on running 30+ agents (transcript)</a></li>
+            <li><a href="https://x.com/poteto/status/2102050467505430555" target="_blank" rel="noreferrer">Her post on trust before parallelism</a></li>
+            <li><a href="https://maven.com/p/e23d9c" target="_blank" rel="noreferrer">How Cursor Turned AI Agents Into Better Engineers (pstack)</a></li>
+          </ul></div>
+          <div class="card"><h3>Foundations</h3><ul>
+            <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noreferrer">Anthropic: Building Effective Agents</a></li>
+            <li><a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf" target="_blank" rel="noreferrer">OpenAI: A Practical Guide to Building Agents</a></li>
+            <li><a href="https://martinfowler.com/bliki/TestDrivenDevelopment.html" target="_blank" rel="noreferrer">Martin Fowler: Test-Driven Development</a></li>
+            <li><a href="https://modelcontextprotocol.io/introduction" target="_blank" rel="noreferrer">Model Context Protocol docs</a></li>
+            <li><a href="https://cloud.google.com/use-cases/retrieval-augmented-generation" target="_blank" rel="noreferrer">Google Cloud: RAG</a></li>
+          </ul></div>
+        </div>
+        <div class="callout"><strong>Close:</strong> agents accelerate the flow. Developers remain responsible for the outcome.</div>
+        <aside class="notes">Lauren Tan was on the React team at Meta and is now at Cursor; she's a good counterweight to Pocock because she's running agents at much larger scale and still lands on verification and human responsibility.</aside>
+      </section>
+
+      <section class="slide" data-title="Questions">
+        <div class="eyebrow">Discuss</div>
+        <h2>Questions and discussion</h2>
+        <div class="questions-layout">
+          <div class="card">
+            <h3>Discussion starters</h3>
+            <ul>
+              <li>Where should reviewer counts land for each blast radius?</li>
+              <li>What makes a ticket a good enough spec for an agent?</li>
+              <li>Which skills should codex-setup ship next?</li>
+              <li>Which telemetry checks would we trust as a gate?</li>
+              <li>When, if ever, do we want agents that run without us?</li>
+            </ul>
+          </div>
+          <div class="question-space" aria-label="Space for audience questions"><strong>Your questions</strong></div>
+        </div>
+        <aside class="notes">Lead with the reviewer-count question; it's the one with real decisions behind it. Capture answers as follow-on work items.</aside>
+      </section>
+
+      <div class="controls">
+        <button id="previous" aria-label="Previous slide">← Back</button>
+        <div class="mid"><span id="counter" aria-live="polite"></span><button id="notes-toggle" aria-pressed="false">Notes</button></div>
+        <button id="next" aria-label="Next slide">Next →</button>
+      </div>
+    </div>
+  </main>
+  <script>
+  {
+    const slides = [...document.querySelectorAll(".slide")];
+    let current = 0;
+    const counter = document.querySelector("#counter");
+    const $ = sel => document.querySelector(sel);
+
+    const fitPreview = () => {
+      if (!document.body.classList.contains("preview")) return;
+      document.body.style.zoom = "1";
+      document.body.style.width = "1000px";
+      document.body.style.height = "auto";
+      document.documentElement.style.height = "auto";
+      const w = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, 1);
+      const h = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, 1);
+      const scale = Math.min((window.innerWidth - 8) / w, (window.innerHeight - 8) / h, 1);
+      document.body.style.zoom = scale;
+      document.body.style.height = `${h}px`;
+      document.documentElement.style.height = `${h}px`;
+    };
+
+    const showSlide = index => {
+      current = Math.max(0, Math.min(index, slides.length - 1));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      counter.textContent = `${current + 1} / ${slides.length} · ${slides[current].dataset.title}`;
+      $("#previous").disabled = current === 0;
+      $("#next").disabled = current === slides.length - 1;
+      if (location.hash !== `#s${current + 1}` && !document.body.classList.contains("preview")) {
+        try { history.replaceState(null, "", `#s${current + 1}`); } catch (e) {}
+      }
+      fitPreview();
+    };
+
+    const toggleNotes = () => {
+      const on = document.body.classList.toggle("show-notes");
+      $("#notes-toggle").setAttribute("aria-pressed", String(on));
+    };
+
+    const previewMatch = location.hash.match(/^#slide=(\d+)$/);
+    if (new URLSearchParams(location.search).has("preview") && previewMatch) {
+      document.body.classList.add("preview");
+      document.documentElement.classList.add("preview-document");
+      showSlide(Number(previewMatch[1]));
+      window.addEventListener("resize", fitPreview);
+      window.addEventListener("load", fitPreview);
+      window.setTimeout(fitPreview, 100);
+      window.setTimeout(fitPreview, 500);
+    } else {
+      const m = location.hash.match(/^#s(\d+)$/);
+      showSlide(m ? Number(m[1]) - 1 : 0);
+    }
+
+    $("#previous").addEventListener("click", () => showSlide(current - 1));
+    $("#next").addEventListener("click", () => showSlide(current + 1));
+    $("#start-demo").addEventListener("click", () => showSlide(current + 1));
+    $("#notes-toggle").addEventListener("click", toggleNotes);
+    document.addEventListener("keydown", event => {
+      if (event.target.closest("input, textarea")) return;
+      if (event.key === "ArrowLeft") showSlide(current - 1);
+      if (event.key === "ArrowRight") showSlide(current + 1);
+      if (event.key === "n" || event.key === "N") toggleNotes();
+    });
+
+    const flowDetails = {
+      adr: ["Accepted ADR", "Start with an accepted decision. Extract use cases, constraints and traceability before creating work.", "create-tickets-from-adr"],
+      ticket: ["Reviewed ticket", "One actionable ticket with acceptance criteria, testing, documentation and ADR traceability. GrillMe resolves open questions.", "review-jira-ticket"],
+      build: ["Isolated implementation", "Read AGENTS.md, write the failing test, implement the smallest change on the ACME-### branch in your Coder workspace.", "implement-ticket"],
+      verify: ["Fresh evidence", "Run focused and full checks, then the TEST_ONLY pipeline. Report failures instead of claiming success.", "verification-before-completion"],
+      review: ["Risk-based review", "Agent first pass, then humans by blast radius. Council for security, data and production changes.", "review-mr"],
+      feedback: ["Living architecture", "Record discoveries and propose ADR updates when implementation changes the architecture.", "architecture-change"]
+    };
+    const renderFlow = key => {
+      const [title, text, skill] = flowDetails[key];
+      $("#flow-detail").innerHTML = `<h3>${title}</h3><p>${text}</p><p><strong>Skill:</strong> <code>${skill}</code></p>`;
+    };
+    document.querySelectorAll("[data-flow]").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll("[data-flow]").forEach(item => item.classList.remove("selected"));
+      button.classList.add("selected");
+      renderFlow(button.dataset.flow);
+    }));
+    renderFlow("adr");
+
+    const termDetails = {
+      prompt: ["Prompt engineering", "Wording a single request well: role, goal, format, examples.", "Matters most when context is thin. With good skills and tickets, prompts get short: \"/implement-ticket ACME-1258\".", "Non-deterministic"],
+      context: ["Context engineering", "Choosing everything the model sees before it acts: ticket, ADR, AGENTS.md, relevant code, tool output.", "Our biggest lever. codex-setup and good tickets do most of this for you.", "You curate it"],
+      skill: ["Skill", "A folder with a SKILL.md: when to use it and the steps to follow. Loaded only when relevant, so it costs little context until needed.", "Our workflow skills ship through codex-setup. Run one with /skill-name or let the agent pick it up.", "Written once, reused by everyone"],
+      mcp: ["MCP (Model Context Protocol)", "A standard plug that gives an agent defined tools from another system: read a Jira ticket, comment on an MR, search docs.", "codex-setup wires our MCP servers. MCP controls what an agent can reach, so it is also a security boundary.", "Deterministic tools, non-deterministic caller"],
+      rag: ["RAG (retrieval-augmented generation)", "Search over a document set that pastes the most relevant passages into the context before the model answers.", "Useful for large doc sets. Different from a skill: RAG finds facts, a skill tells the agent how to work.", "Results vary with the query"]
+    };
+    const renderTerm = key => {
+      const [title, definition, example, nature] = termDetails[key];
+      $("#term-detail").innerHTML = `<h3>${title} <span class="badge warn">${nature}</span></h3><p>${definition}</p><p><strong style="color:var(--text)">In our setup:</strong> ${example}</p>`;
+    };
+    document.querySelectorAll("[data-term]").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll("[data-term]").forEach(item => item.classList.remove("selected"));
+      button.classList.add("selected");
+      renderTerm(button.dataset.term);
+    }));
+    renderTerm("prompt");
+
+    const sortItems = [
+      ["Security vulnerability scan", "d", "Deterministic. Same code, same findings. A hard gate."],
+      ["Codex drafting a DB upgrade script", "n", "Non-deterministic. Run it against the current supported version before trusting it."],
+      ["helm template --dry-run", "d", "Deterministic. Renders the same manifests every time."],
+      ["review-mr skill", "n", "Non-deterministic. A useful first pass, never the approval."],
+      ["A unit test the agent wrote", "both", "Both. Writing it was non-deterministic; once committed it runs deterministically. Review it, then trust it."],
+      ["Coverage threshold in TEST_ONLY", "d", "Deterministic. 80% or the pipeline fails."],
+      ["RAG search over team docs", "n", "Non-deterministic. Results depend on phrasing and ranking."]
+    ];
+    const sorter = $("#sorter");
+    sorter.innerHTML = sortItems.map((item, i) => `<button data-sort="${i}">${item[0]}</button>`).join("");
+    sorter.addEventListener("click", event => {
+      const button = event.target.closest("[data-sort]");
+      if (!button) return;
+      const [, kind, why] = sortItems[Number(button.dataset.sort)];
+      button.classList.add(kind === "d" ? "d" : "n");
+      const fb = $("#sorter-feedback");
+      fb.textContent = why;
+      fb.style.color = kind === "d" ? "var(--accent)" : "var(--warning)";
+    });
+
+    const demoSteps = [
+      ["Review the ticket", "review-jira-ticket confirms acceptance criteria and DoD."],
+      ["Align on intent", "GrillMe asks: sort by display name or username? Ties?"],
+      ["Implement with a regression test", "implement-ticket writes the failing test, then the fix."],
+      ["TEST_ONLY pipeline", "Deterministic gate: unit tests and coverage."],
+      ["Deploy to test cluster", "Agent runs Helm --dry-run; you confirm context and install."],
+      ["Pre-review and open PR", "review-mr first pass; PR description built from evidence."]
+    ];
+    const timeline = $("#timeline");
+    const message = $("#demo-message");
+    let demoTimer;
+    const renderTimeline = () => {
+      timeline.innerHTML = demoSteps.map((s, i) => `<div class="step"><span class="number">${i + 1}</span><div><strong>${s[0]}</strong><p>${s[1]}</p></div><span class="status">${i === 0 ? "Ready" : "Waiting"}</span></div>`).join("");
+    };
+    const statuses = () => [...timeline.querySelectorAll(".status")];
+    const runFrom = (start, stopAt) => {
+      clearInterval(demoTimer);
+      let position = start;
+      demoTimer = setInterval(() => {
+        const list = statuses();
+        if (position === stopAt) {
+          clearInterval(demoTimer);
+          list[position].textContent = "Failed";
+          list[position].className = "status failed";
+          message.textContent = "Coverage 78.4%, below 80%. The pipeline blocks the change. The agent's \"all tests pass\" was true but not enough.";
+          $("#fix-demo").hidden = false;
+          return;
+        }
+        if (position === list.length) {
+          clearInterval(demoTimer);
+          message.textContent = "Ready for human review. Every claim in the PR links to evidence.";
+          return;
+        }
+        list[position].textContent = "Complete";
+        list[position].className = "status done";
+        position++;
+      }, 650);
+    };
+    $("#run-demo").addEventListener("click", () => {
+      renderTimeline();
+      $("#fix-demo").hidden = true;
+      message.textContent = "Running…";
+      runFrom(0, 3);
+    });
+    $("#fix-demo").addEventListener("click", () => {
+      $("#fix-demo").hidden = true;
+      message.textContent = "Agent adds a test for tied display names. Coverage 82.1%. Rerunning…";
+      runFrom(3, -1);
+    });
+    $("#reset-demo").addEventListener("click", () => {
+      clearInterval(demoTimer);
+      renderTimeline();
+      $("#fix-demo").hidden = true;
+      message.textContent = "Watch for the deterministic gate.";
+    });
+    renderTimeline();
+
+    document.querySelectorAll(".quiz").forEach(quiz => quiz.addEventListener("click", event => {
+      const button = event.target.closest("[data-answer]");
+      if (!button) return;
+      const feedback = quiz.querySelector(".feedback");
+      feedback.textContent = button.dataset.why;
+      feedback.style.color = button.dataset.answer === "right" ? "var(--accent)" : "var(--danger)";
+    }));
+  }
+  </script>
+</body>
+</html>
